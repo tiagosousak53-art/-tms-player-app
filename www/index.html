@@ -642,6 +642,61 @@
         };
       };
     });
+    // Botão Transparente de Girar Tela (aparece só ao tocar e some ao clicar)
+    (function addTransparentRotate() {
+      const fullBtn = document.querySelector('#hud-box button[onclick="goFull()"]');
+      if (!fullBtn) return;
+
+      const rotBtn = document.createElement('button');
+      rotBtn.innerText = '🔄 Girar Tela';
+      rotBtn.style.cssText = 'margin-left:8px; padding:7px 14px; border-radius:20px; background:rgba(255,255,255,0.12); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,0.28); color:#fff; font-size:12px; font-weight:600; cursor:pointer;';
+
+      let isLandscape = false;
+      rotBtn.onclick = function(e) {
+        e.stopPropagation();
+        isLandscape = !isLandscape;
+        const player = document.getElementById('player-view');
+
+        if (isLandscape) {
+          if (player.requestFullscreen) player.requestFullscreen().catch(() => {});
+          if (screen.orientation && screen.orientation.lock) {
+            screen.orientation.lock('landscape').catch(() => {});
+          }
+          player.style.transform = 'rotate(90deg)';
+          player.style.width = '100vh';
+          player.style.height = '100vw';
+          player.style.top = 'calc(50vh - 50vw)';
+          player.style.left = 'calc(50vw - 50vh)';
+        } else {
+          if (screen.orientation && screen.orientation.unlock) {
+            screen.orientation.unlock();
+          }
+          if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+          player.style.transform = '';
+          player.style.width = '';
+          player.style.height = '';
+          player.style.top = '';
+          player.style.left = '';
+        }
+
+        // Esconde os controles imediatamente após girar
+        document.getElementById('hud-box').classList.add('hide');
+      };
+
+      fullBtn.parentNode.appendChild(rotBtn);
+
+      const _origClosePlayer = closePlayer;
+      closePlayer = function() {
+        isLandscape = false;
+        const player = document.getElementById('player-view');
+        player.style.transform = '';
+        player.style.width = '';
+        player.style.height = '';
+        player.style.top = '';
+        player.style.left = '';
+        _origClosePlayer();
+      };
+    })();
 
   </script>
 </body>
