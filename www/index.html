@@ -952,18 +952,18 @@
     window.addEventListener('DOMContentLoaded', window.loadDBFromIndexedDB);
   </script>
 
-    <!-- === ÁREA RESERVADA PARA ATUALIZAÇÕES FUTURAS (SEMPRE COLE AQUI EMBAIXO) === -->
+      <!-- === ÁREA RESERVADA PARA ATUALIZAÇÕES FUTURAS (SEMPRE COLE AQUI EMBAIXO) === -->
   <script id="tms-custom-patches">
-    // PATCH v2.2: Revisado e blindado (Cache limpo + Pôsteres BR + Limite 180 Séries + Zero [?])
+    // PATCH v3: Mata capa repetida do servidor (cara na árvore) + Busca pôster real para TODAS as séries
 
-    // 1. Limpa cache antigo de capas erradas uma única vez
-    if (!localStorage.getItem('tms_cache_reset_v22')) {
+    // 1. Limpa cache antigo para refazer as capas do zero
+    if (!localStorage.getItem('tms_cache_reset_v3')) {
       localStorage.removeItem('tms_posters');
       window.posterCache = {};
-      localStorage.setItem('tms_cache_reset_v22', '1');
+      localStorage.setItem('tms_cache_reset_v3', '1');
     }
 
-    // 2. Aumenta a quantidade inicial exibida em Séries para 180 itens
+    // 2. Aumenta o carregamento inicial de Séries para 180 itens
     const _origApplyFilters = window.applyFilters;
     window.applyFilters = function() {
       _origApplyFilters();
@@ -973,7 +973,23 @@
       }
     };
 
-    // 3. Limpa o título e busca pôster oficial correspondente em português
+    // 3. Detecta URLs de capas genéricas/repetidas na lista de séries (ex: foto do cara na árvore)
+    window.getRepeatedLogos = function() {
+      if (window._repeatedLogosSet) return window._repeatedLogosSet;
+      const counts = {};
+      (window.DB.series || []).forEach(s => {
+        const u = (s.logo || '').trim();
+        if (u) counts[u] = (counts[u] || 0) + 1;
+      });
+      const rep = new Set();
+      Object.keys(counts).forEach(u => {
+        if (counts[u] >= 2) rep.add(u);
+      });
+      window._repeatedLogosSet = rep;
+      return rep;
+    };
+
+    // 4. Busca capa real sempre que a logo faltar OU for repetida do servidor
     const _origResolvePoster = window.resolvePoster;
     window.resolvePoster = function(imgEl, item) {
       const nomeLimpo = (item.name || '')
@@ -983,39 +999,57 @@
         .replace(/^[-–:|•\s]+|[-–:|•\s]+$/g, '')
         .replace(/\s+/g, ' ').trim();
 
-      if (item.type === 'series' && !item.logo) {
-        const cacheKey = 'br_' + nomeLimpo.toLowerCase();
+      const logoAtual = (item.logo || '').trim();
+      const repetidas = window.getRepeatedLogos();
+      const logoEhGenerica = !logoAtual || repetidas.has(logoAtual);
+
+      if (item.type === 'series' && logoEhGenerica) {
+        const cacheKey = 'ser_v3_' + nomeLimpo.toLowerCase();
         if (window.posterCache[cacheKey]) {
           imgEl.src = window.posterCache[cacheKey];
           return;
         }
 
-        const dominioApi = 'itunes.' + 'apple' + '.com';
-        const urlBusca = 'https://' + dominioApi + '/search?term=' + encodeURIComponent(nomeLimpo) + '&country=BR&media=tvShow&limit=1';
+        // Mostra arte azul imediata enquanto busca o pôster oficial para não piscar
+        imgEl.dataset.searched = '1';
+        _origResolvePoster(imgEl, Object.assign({}, item, { name: nomeLimpo, logo: '' }));
 
-        fetch(urlBusca)
-          .then(r => r.json())
-          .then(data => {
-            if (data && data.results && data.results[0] && data.results[0].artworkUrl100) {
-              const capaOficial = data.results[0].artworkUrl100.replace('100x100', '400x600');
-              window.posterCache[cacheKey] = capaOficial;
+        const domApple = 'itunes.' + 'apple' + '.com';
+        const domTv = 'api.' + 'tvmaze' + '.com';
+
+        // Tenta primeiro no TVMaze (excelente para animes e séries como World Trigger) e depois iTunes BR
+        fetch('https://' + domTv + '/singlesearch/shows?q=' + encodeURIComponent(nomeLimpo))
+          .then(r => r.ok ? r.json() : null)
+          .then(tvData => {
+            if (tvData && tvData.image && (tvData.image.medium || tvData.image.original)) {
+              const poster = tvData.image.medium || tvData.image.original;
+              window.posterCache[cacheKey] = poster;
               try { localStorage.setItem('tms_posters', JSON.stringify(window.posterCache)); } catch(e) {}
-              imgEl.src = capaOficial;
-            } else {
-              imgEl.dataset.searched = '1';
-              _origResolvePoster(imgEl, Object.assign({}, item, { name: nomeLimpo, logo: '' }));
+              imgEl.src = poster;
+              return true;
             }
+            return false;
           })
-          .catch(() => {
-            imgEl.dataset.searched = '1';
-            _origResolvePoster(imgEl, Object.assign({}, item, { name: nomeLimpo, logo: '' }));
-          });
+          .then(achou => {
+            if (achou) return;
+            return fetch('https://' + domApple + '/search?term=' + encodeURIComponent(nomeLimpo) + '&country=BR&media=tvShow&limit=1')
+              .then(r => r.json())
+              .then(apData => {
+                if (apData && apData.results && apData.results[0] && apData.results[0].artworkUrl100) {
+                  const posterBr = apData.results[0].artworkUrl100.replace('100x100', '400x600');
+                  window.posterCache[cacheKey] = posterBr;
+                  try { localStorage.setItem('tms_posters', JSON.stringify(window.posterCache)); } catch(e) {}
+                  imgEl.src = posterBr;
+                }
+              });
+          })
+          .catch(() => {});
         return;
       }
 
       _origResolvePoster(imgEl, Object.assign({}, item, { name: nomeLimpo || item.name }));
 
-      // Garante que nenhum canal da TV ao Vivo fique com o ícone [?] do Safari
+      // Elimina qualquer ícone [?] restante na TV ao Vivo
       setTimeout(() => {
         if (!imgEl.src || imgEl.src === window.location.href || (imgEl.complete && imgEl.naturalWidth === 0)) {
           imgEl.dataset.searched = '1';
