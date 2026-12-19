@@ -766,6 +766,58 @@
 })();
 
           
+<script src="https://jsdelivr.net"></script>
+
+<div id="barra-escape-player" style="display:none; position:fixed; bottom:20px; left:50%; transform:translateX(-50%); z-index:99999; background:#141414; padding:12px 18px; border-radius:8px; border:1px solid #e50914; box-shadow:0 4px 15px rgba(0,0,0,0.8); text-align:center; width:90%; max-width:400px;">
+    <p style="color:#fff; margin:0 0 8px 0; font-size:13px; font-family:sans-serif;">O vídeo não abriu por bloqueio do navegador?</p>
+    <button onclick="forcarPlayerExterno()" style="background:#e50914; color:#fff; border:none; padding:10px 16px; border-radius:5px; font-weight:bold; width:100%; cursor:pointer; font-size:14px;">
+        ▶ Abrir no VLC / Player do Celular
+    </button>
+    <button onclick="document.getElementById('barra-escape-player').style.display='none'" style="background:transparent; color:#aaa; border:none; margin-top:6px; font-size:12px; cursor:pointer;">
+        Fechar aviso
+    </button>
+</div>
+
+<script>
+    let ultimoLinkVideo = "";
+    let hlsGlobal = null;
+
+    setInterval(() => {
+        const video = document.querySelector('video');
+        if (!video) return;
+
+        video.setAttribute('playsinline', '');
+        video.setAttribute('webkit-playsinline', '');
+
+        const srcAtual = video.currentSrc || video.src;
+        if (srcAtual && srcAtual !== ultimoLinkVideo && !srcAtual.startsWith('blob:')) {
+            ultimoLinkVideo = srcAtual;
+            document.getElementById('barra-escape-player').style.display = 'block';
+
+            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+            if (srcAtual.toLowerCase().includes('.m3u8') && !isIOS && typeof Hls !== 'undefined' && Hls.isSupported()) {
+                if (hlsGlobal) hlsGlobal.destroy();
+                hlsGlobal = new Hls();
+                hlsGlobal.loadSource(srcAtual);
+                hlsGlobal.attachMedia(video);
+                hlsGlobal.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(()=>{}));
+            }
+        }
+    }, 1000);
+
+    function forcarPlayerExterno() {
+        if (!ultimoLinkVideo) return alert("Nenhum link de vídeo detectado ainda.");
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+
+        if (isIOS) {
+            window.location.href = "vlc-x-callback://x-callback-url/stream?url=" + encodeURIComponent(ultimoLinkVideo);
+        } else {
+            const semHttp = ultimoLinkVideo.replace(/^https?:\/\//, '');
+            const proto = ultimoLinkVideo.startsWith('https') ? 'https' : 'http';
+            window.location.href = `intent://${semHttp}#Intent;scheme=${proto};type=video/*;end`;
+        }
+    }
+</script>
 
   </script>
 </body>
