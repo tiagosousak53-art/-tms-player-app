@@ -27,6 +27,8 @@ jobs:
         run: |
           mkdir -p www assets
           cp index.html www/index.html
+          cp *.png www/ 2>/dev/null || true
+          cp *.jpg www/ 2>/dev/null || true
           [ -f "manifest.json" ] && cp manifest.json www/manifest.json || true
           cat << 'EOF' > capacitor.config.json
           {
@@ -42,19 +44,21 @@ jobs:
           npm install @capacitor/core @capacitor/cli @capacitor/android
           npm install @capacitor/assets --save-dev
           npx cap add android
-          if [ -f "ícone.png" ]; then
+          ICON_FILE=""
+          [ -f "icon.png" ] && ICON_FILE="icon.png"
+          [ -f "ícone.png" ] && ICON_FILE="ícone.png"
+          if [ -n "$ICON_FILE" ]; then
             sudo apt-get update && sudo apt-get install -y imagemagick
-            convert "ícone.png" -resize 1024x1024! assets/icon-only.png
-            convert "ícone.png" -resize 1024x1024! assets/icon-foreground.png
-            convert "ícone.png" -resize 2732x2732! assets/splash.png
+            convert "$ICON_FILE" -resize 1024x1024! assets/icon-only.png
+            convert "$ICON_FILE" -resize 1024x1024! assets/icon-foreground.png
+            convert "$ICON_FILE" -resize 2732x2732! assets/splash.png
             npx capacitor-assets generate --android --iconBackgroundColor '#080a10' --splashBackgroundColor '#080a10'
           fi
           npx cap sync android
 
-      - name: Liberar HTTP e Internet no AndroidManifest
+      - name: Liberar HTTP no AndroidManifest
         run: |
           sed -i 's/<application/<application android:usesCleartextTraffic="true"/g' android/app/src/main/AndroidManifest.xml
-          grep -q "android.permission.INTERNET" android/app/src/main/AndroidManifest.xml || sed -i 's/<manifest/<manifest xmlns:android="http:\/\/https://android.com\/apk\/res\/android"/' android/app/src/main/AndroidManifest.xml
 
       - name: Compilar APK
         run: |
