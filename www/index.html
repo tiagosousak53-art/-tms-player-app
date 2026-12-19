@@ -1163,6 +1163,39 @@ startPlayer = function(item, queue, idx) {
       .catch(() => { document.getElementById('player-title').textContent = item.name + ' (Toque no Play ou use VLC)'; });
   }
 };
+// === CORREÇÃO DEFINITIVA DAS ABAS (TV / FILMES / SÉRIES) E PLAYER ===
+const _origSetTab = setTab;
+setTab = function(tab) {
+  DB.currentTab = tab;
+  DB.pageLimit = 60;
+  ['home', 'live', 'movies', 'series', 'settings'].forEach(t => {
+    const btn = document.getElementById('nav-' + t);
+    if (btn) btn.classList.toggle('active', t === tab);
+  });
+
+  const box = document.getElementById('view-container');
+  box.innerHTML = '';
+
+  const filterBar = document.getElementById('filter-bar');
+  const catSelect = document.getElementById('cat-filter');
+  document.getElementById('search-box').value = '';
+
+  if (tab === 'home') {
+    filterBar.style.display = 'none';
+    renderHome();
+  } else if (tab === 'settings') {
+    filterBar.style.display = 'none';
+    renderSettings();
+  } else {
+    filterBar.style.display = 'flex';
+    const setCats = Array.from(DB.cats[tab] || []).sort();
+    catSelect.innerHTML = '<option value="ALL">Todas (' + setCats.length + ')</option>' +
+      setCats.map(c => `<option value="${c.replace(/"/g, '&quot;')}">${c}</option>`).join('');
+    catSelect.value = 'ALL';
+    applyFilters(false);
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
 
 </script>
 </body>
