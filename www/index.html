@@ -697,6 +697,77 @@
         _origClosePlayer();
       };
     })();
+// === CORREÇÃO UNIVERSAL M3U, CAPAS E STREAMING ===
+(function() {
+  // 1. Carrega motor para canais ao vivo .ts (MPEG-TS)
+  if (!window.mpegts) {
+    const s = document.createElement('script');
+    s.src = 'https://jsdelivr.net';
+    document.head.appendChild(s);
+  }
+
+  // 2. Intercepta o fetch para furar bloqueio CORS/HTTP de fornecedores M3U
+  const _origFetch = window.fetch.bind(window);
+  window.fetch = async function(resource, init) {
+    const url = (typeof resource === 'string') ? resource : (resource && resource.url) || '';
+    const isIptvList = url.includes('get.php') || url.includes('player_api.php') || url.includes('.m3u') || (url.startsWith('http://') && !url.includes('localhost'));
+
+    if (!isIptvList) return _origFetch(resource, init);
+
+    const rotas = [
+      url,
+      'https://corsproxy.io?' + encodeURIComponent(url),
+      'https://allorigins.win' + encodeURIComponent(url)
+    ];
+
+    for (let i = 0; i < rotas.length; i++) {
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 14000);
+        const res = await _origFetch(rotas[i], { ...init, signal: controller.signal });
+        clearTimeout(timer);
+        if (res.ok) {
+          const clone = res.clone();
+          const txt = await clone.text();
+          if (txt && (txt.includes('#EXTM3U') || txt.includes('#EXTINF') || txt.startsWith('{') || txt.startsWith('['))) {
+            return res;
+          }
+        }
+      } catch (e) {}
+    }
+    return _origFetch(resource, init);
+  };
+
+  // 3. Corrige capas de filmes/canais em HTTP para carregar as fotos reais
+  function corrigirCapas() {
+    document.querySelectorAll('img').forEach(img => {
+      const src = img.getAttribute('src') || '';
+      if (src.startsWith('http://') && !img.dataset.fixed) {
+        img.dataset.fixed = '1';
+              img.src = 'https://wsrv.nl/?url=' + encodeURIComponent(src);
+
+      }
+    });
+  }
+  new MutationObserver(corrigirCapas).observe(document.body, { childList: true, subtree: true });
+
+  // 4. Desbloqueia play em canais .ts no elemento <video>
+  let _tsPlayer = null;
+  const _origPlay = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function() {
+    const src = this.currentSrc || this.src || '';
+    if (_tsPlayer) { try { _tsPlayer.destroy(); } catch (e) {} _tsPlayer = null; }
+
+    if (src && src.toLowerCase().includes('.ts') && !src.toLowerCase().includes('.m3u8') && window.mpegts && mpegts.getFeatureList().mseLivePlayback) {
+      this.removeAttribute('src');
+      _tsPlayer = mpegts.createPlayer({ type: 'mpegts', isLive: true, url: src });
+      _tsPlayer.attachMediaElement(this);
+      _tsPlayer.load();
+      return _origPlay.call(this);
+    }
+    return _origPlay.call(this);
+  };
+})();
 
   </script>
 </body>
