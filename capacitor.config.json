@@ -1,0 +1,13 @@
+{
+  "appId": "com.tmsplay.app",
+  "appName": "TMS Play",
+  "webDir": "www",
+  "server": {
+    "cleartext": true,
+    "androidScheme": "http"
+  },
+  "android": {
+    "allowMixedContent": true,
+    "mixedContentMode": "always"
+  }
+}
