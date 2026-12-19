@@ -26,10 +26,14 @@ jobs:
       - name: Preparar arquivos e Capacitor
         run: |
           mkdir -p www assets
-          cp index.html www/index.html
+          [ -f "index.html" ] && cp index.html www/index.html || true
           cp *.png www/ 2>/dev/null || true
           cp *.jpg www/ 2>/dev/null || true
           [ -f "manifest.json" ] && cp manifest.json www/manifest.json || true
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap init "TMS Play" "com.tmsplay.app" --web-dir=www
+          npx cap add android
           cat << 'EOF' > capacitor.config.json
           {
             "appId": "com.tmsplay.app",
@@ -41,20 +45,21 @@ jobs:
             }
           }
           EOF
-          npm install @capacitor/core @capacitor/cli @capacitor/android
-          npm install @capacitor/assets --save-dev
-          npx cap add android
+          npx cap sync android
+          mkdir -p android/app/src/main/assets/public
+          cp -r www/* android/app/src/main/assets/public/
           ICON_FILE=""
-          [ -f "icon.png" ] && ICON_FILE="icon.png"
-          [ -f "ícone.png" ] && ICON_FILE="ícone.png"
+          for f in icon.png ícone.png www/icon.png www/ícone.png; do
+            if [ -f "$f" ]; then ICON_FILE="$f"; break; fi
+          done
           if [ -n "$ICON_FILE" ]; then
+            npm install @capacitor/assets --save-dev
             sudo apt-get update && sudo apt-get install -y imagemagick
             convert "$ICON_FILE" -resize 1024x1024! assets/icon-only.png
             convert "$ICON_FILE" -resize 1024x1024! assets/icon-foreground.png
             convert "$ICON_FILE" -resize 2732x2732! assets/splash.png
             npx capacitor-assets generate --android --iconBackgroundColor '#080a10' --splashBackgroundColor '#080a10'
           fi
-          npx cap sync android
 
       - name: Liberar HTTP no AndroidManifest
         run: |
