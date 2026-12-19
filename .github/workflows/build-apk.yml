@@ -42,6 +42,7 @@ jobs:
             sudo apt-get update && sudo apt-get install -y imagemagick
             convert "$ICON_FILE" -resize 1024x1024! assets/icon-only.png
             convert "$ICON_FILE" -resize 1024x1024! assets/icon-foreground.png
+            convert -size 1024x1024 xc:"#080a10" assets/icon-background.png
             convert "$ICON_FILE" -resize 2732x2732! assets/splash.png
             npx capacitor-assets generate --android --iconBackgroundColor '#080a10' --splashBackgroundColor '#080a10'
           fi
