@@ -23,11 +23,23 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Preparar Capacitor e Aplicar Icone
+      - name: Preparar arquivos e Capacitor
         run: |
           mkdir -p www assets
           cp index.html www/index.html
-          npm install
+          [ -f "manifest.json" ] && cp manifest.json www/manifest.json || true
+          cat << 'EOF' > capacitor.config.json
+          {
+            "appId": "com.tmsplay.app",
+            "appName": "TMS Play",
+            "webDir": "www",
+            "server": {
+              "androidScheme": "http",
+              "cleartext": true
+            }
+          }
+          EOF
+          npm install @capacitor/core @capacitor/cli @capacitor/android
           npm install @capacitor/assets --save-dev
           npx cap add android
           if [ -f "ícone.png" ]; then
@@ -39,9 +51,10 @@ jobs:
           fi
           npx cap sync android
 
-      - name: Liberar HTTP no AndroidManifest
+      - name: Liberar HTTP e Internet no AndroidManifest
         run: |
           sed -i 's/<application/<application android:usesCleartextTraffic="true"/g' android/app/src/main/AndroidManifest.xml
+          grep -q "android.permission.INTERNET" android/app/src/main/AndroidManifest.xml || sed -i 's/<manifest/<manifest xmlns:android="http:\/\/https://android.com\/apk\/res\/android"/' android/app/src/main/AndroidManifest.xml
 
       - name: Compilar APK
         run: |
