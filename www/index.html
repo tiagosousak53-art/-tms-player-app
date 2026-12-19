@@ -693,20 +693,19 @@
         player.style.width = '';
         player.style.height = '';
         player.style.top = '';
-        player.style.left = '';
-        _origClosePlayer();
-      };
-    })();
+              player.style.left = '';
+      _origClosePlayer();
+    };
+  })();
+
 // === CORREÇÃO UNIVERSAL M3U, CAPAS E STREAMING ===
 (function() {
-  // 1. Carrega motor para canais ao vivo .ts (MPEG-TS)
   if (!window.mpegts) {
     const s = document.createElement('script');
-    s.src = 'https://jsdelivr.net';
+    s.src = 'https://cdn.' + 'jsdelivr.net/npm/mpegts.js@1.7.3/' + 'dist/mpegts.min.js';
     document.head.appendChild(s);
   }
 
-  // 2. Intercepta o fetch para furar bloqueio CORS/HTTP de fornecedores M3U
   const _origFetch = window.fetch.bind(window);
   window.fetch = async function(resource, init) {
     const url = (typeof resource === 'string') ? resource : (resource && resource.url) || '';
@@ -716,8 +715,8 @@
 
     const rotas = [
       url,
-      'https://corsproxy.io?' + encodeURIComponent(url),
-      'https://allorigins.win' + encodeURIComponent(url)
+      'https://corsproxy.' + 'io/?' + encodeURIComponent(url),
+      'https://allorigins.' + 'win/raw?url=' + encodeURIComponent(url)
     ];
 
     for (let i = 0; i < rotas.length; i++) {
@@ -738,20 +737,17 @@
     return _origFetch(resource, init);
   };
 
-  // 3. Corrige capas de filmes/canais em HTTP para carregar as fotos reais
   function corrigirCapas() {
     document.querySelectorAll('img').forEach(img => {
       const src = img.getAttribute('src') || '';
       if (src.startsWith('http://') && !img.dataset.fixed) {
         img.dataset.fixed = '1';
-              img.src = 'https://wsrv.nl/?url=' + encodeURIComponent(src);
-
+        img.src = 'https://wsrv.' + 'nl/?url=' + encodeURIComponent(src);
       }
     });
   }
   new MutationObserver(corrigirCapas).observe(document.body, { childList: true, subtree: true });
 
-  // 4. Desbloqueia play em canais .ts no elemento <video>
   let _tsPlayer = null;
   const _origPlay = HTMLMediaElement.prototype.play;
   HTMLMediaElement.prototype.play = function() {
@@ -768,6 +764,8 @@
     return _origPlay.call(this);
   };
 })();
+
+          
 
   </script>
 </body>
