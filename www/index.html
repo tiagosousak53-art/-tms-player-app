@@ -1017,6 +1017,153 @@
   }
 
   renderSavedLists();
+  // === CORREÇÃO COMPLETA: SEPARAÇÃO TV / FILMES / SÉRIES + PLAYER INTERNO ===
+parseM3UAsync = function(rawText) {
+  DB.live = [];
+  DB.movies = [];
+  DB.series = [];
+  DB.seriesMap = {};
+  DB.cats = { live: new Set(), movies: new Set(), series: new Set() };
+
+  const lines = rawText.split(/\r?\n/);
+  const total = lines.length;
+  let idx = 0;
+  let pending = null;
+
+  function classifyItem(name, cat, url) {
+    const u = url.toLowerCase();
+    const c = cat.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+    // 1. SÉRIES (S01E01, 1x01, /series/, ou grupos de séries/novelas/animes)
+    const epRegex = /(?:s(\d{1,2})[\s._-]*e(\d{1,3})|(\d{1,2})x(\d{1,3})|t(\d{1,2})[\s._-]*ep?(\d{1,3})|\bep\.?\s*(\d{1,3})\b)/i;
+    const isSeriesUrl = u.includes('/series/');
+    const isSeriesCat = /\b(series|serie|novelas|novela|animes|anime|doramas|dorama|minisserie|temporada)\b/.test(c) && !/\b(24h|ao vivo|tv)\b/.test(c);
+
+    if (isSeriesUrl || epRegex.test(name) || isSeriesCat) {
+      const match = name.match(epRegex);
+      let season = 1, epNum = 1, baseTitle = name;
+      if (match) {
+        season = parseInt(match[1] || match[3] || match[5] || '1', 10);
+        epNum = parseInt(match[2] || match[4] || match[6] || match[7] || '1', 10);
+        baseTitle = name.slice(0, match.index).replace(/[-:|–—(\[]+$/g, '').trim() || name;
+      } else {
+        baseTitle = name.replace(/\s*[-–:]\s*(ep|episodio|temp).*$/i, '').trim();
+      }
+      return { type: 'series', baseTitle, season, epNum };
+    }
+
+    // 2. FILMES GRAVADOS (/movie/, .mp4/.mkv/.avi ou grupos de filmes/VOD/cinema)
+    const isMovieUrl = u.includes('/movie/') || /\.(mp4|mkv|avi|mov|wmv|flv)(\?|$)/.test(u);
+    const isLiveChannelName = /\b(telecine|hbo|megapix|tnt|space|cinemax|paramount|universal|warner|axn|sony|fox|star|fx|amc|syfy|studio|24h|fhd|hd|sd|4k\s*tv)\b/.test(c) && !/\b(vod|filmes|cinema|lancamentos|dublados|legendados)\b/.test(c);
+    const isMovieCat = /\b(filmes|filme|vod|cinema|lancamentos|dublados|legendados|coletanea|especial\s*filmes)\b/.test(c) && !isLiveChannelName;
+
+    if (isMovieUrl || isMovieCat) return { type: 'movies' };
+
+    // 3. TV AO VIVO (Todo o restante)
+    return { type: 'live' };
+  }
+
+  function processChunk() {
+    const end = Math.min(idx + 4000, total);
+    for (; idx < end; idx++) {
+      const line = lines[idx].trim();
+      if (!line) continue;
+
+      if (line.startsWith('#EXTINF:')) {
+        const commaPos = line.lastIndexOf(',');
+        const rawName = commaPos !== -1 ? line.slice(commaPos + 1).trim() : 'Sem Nome';
+        const logoM = line.match(/tvg-logo="([^"]*)"/i);
+        const groupM = line.match(/group-title="([^"]*)"/i);
+        const cat = (groupM && groupM[1] && groupM[1].trim()) ? groupM[1].trim() : 'Geral';
+        const logo = (logoM && logoM[1]) ? fixImgUrl(logoM[1].trim()) : DEFAULT_IMG;
+        pending = { name: rawName, cat, logo };
+      } else if (!line.startsWith('#') && pending) {
+        const url = line;
+        const info = classifyItem(pending.name, pending.cat, url);
+        const itemObj = { id: idx, name: pending.name, cat: pending.cat, logo: pending.logo, url, type: info.type };
+
+        if (info.type === 'series') {
+          const key = info.baseTitle.toLowerCase();
+          if (!DB.seriesMap[key]) {
+            DB.seriesMap[key] = { key, title: info.baseTitle, cat: pending.cat, logo: pending.logo, seasons: {} };
+            DB.series.push(DB.seriesMap[key]);
+            DB.cats.series.add(pending.cat);
+          }
+          if (DB.seriesMap[key].logo === DEFAULT_IMG && pending.logo !== DEFAULT_IMG) DB.seriesMap[key].logo = pending.logo;
+          if (!DB.seriesMap[key].seasons[info.season]) DB.seriesMap[key].seasons[info.season] = [];
+          DB.seriesMap[key].seasons[info.season].push({ ...itemObj, season: info.season, epNum: info.epNum });
+        } else if (info.type === 'movies') {
+          DB.movies.push(itemObj);
+          DB.cats.movies.add(pending.cat);
+        } else {
+          DB.live.push(itemObj);
+          DB.cats.live.add(pending.cat);
+        }
+        pending = null;
+      }
+    }
+
+    if (idx < total) {
+      setMsg('Separando TV, Filmes e Séries... ' + Math.round((idx / total) * 100) + '%');
+      setTimeout(processChunk, 0);
+    } else {
+      finishLoading();
+    }
+  }
+  processChunk();
+};
+
+startPlayer = function(item, queue, idx) {
+  DB.playingItem = item;
+  DB.playingQueue = queue;
+  DB.playingIndex = idx;
+
+  let hist = getHistory().filter(h => h.url !== item.url);
+  hist.unshift(item);
+  localStorage.setItem('tms_history', JSON.stringify(hist.slice(0, 25)));
+
+  document.getElementById('player-title').textContent = 'Carregando: ' + item.name;
+  document.getElementById('btn-next-ep').style.display = (idx >= 0 && idx + 1 < queue.length) ? 'inline-block' : 'none';
+  document.getElementById('btn-fav-player').textContent = isFav(item.url) ? '★ Favoritado' : '☆ Favoritar';
+  document.getElementById('player-modal').style.display = 'flex';
+
+  stopEngines();
+  const video = document.getElementById('video-el');
+  video.muted = false;
+  video.volume = 1.0;
+
+  let streamUrl = item.url.trim();
+  const lowerUrl = streamUrl.toLowerCase();
+  const isNativeApp = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+
+  if (!isNativeApp && window.location.protocol === 'https:' && streamUrl.startsWith('http://')) {
+    streamUrl = 'https://corsproxy.' + 'io/?' + encodeURIComponent(streamUrl);
+  }
+
+  const isVodFile = /\.(mp4|mkv|avi|mov)(\?|$)/i.test(lowerUrl);
+  const isHls = lowerUrl.includes('.m3u8');
+  const isTsOrLive = !isVodFile && !isHls && (lowerUrl.includes('.ts') || item.type === 'live');
+
+  if (isTsOrLive && window.mpegts && mpegts.getFeatureList().mseLivePlayback) {
+    DB.mpegts = mpegts.createPlayer({ type: 'mpegts', isLive: true, url: streamUrl }, { enableWorker: true });
+    DB.mpegts.attachMediaElement(video);
+    DB.mpegts.load();
+    DB.mpegts.play().then(() => { document.getElementById('player-title').textContent = item.name; })
+      .catch(() => { document.getElementById('player-title').textContent = item.name + ' (Toque no Play ou use VLC)'; });
+  } else if (isHls && window.Hls && Hls.isSupported()) {
+    DB.hls = new Hls({ maxBufferLength: 30, backBufferLength: 15, enableWorker: true });
+    DB.hls.loadSource(streamUrl);
+    DB.hls.attachMedia(video);
+    DB.hls.on(Hls.Events.MANIFEST_PARSED, () => {
+      video.play().then(() => { document.getElementById('player-title').textContent = item.name; }).catch(() => {});
+    });
+  } else {
+    video.src = streamUrl;
+    video.play().then(() => { document.getElementById('player-title').textContent = item.name; })
+      .catch(() => { document.getElementById('player-title').textContent = item.name + ' (Toque no Play ou use VLC)'; });
+  }
+};
+
 </script>
 </body>
 </html>
