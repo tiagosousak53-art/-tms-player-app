@@ -952,9 +952,77 @@
     window.addEventListener('DOMContentLoaded', window.loadDBFromIndexedDB);
   </script>
 
-  <!-- === ÁREA RESERVADA PARA ATUALIZAÇÕES FUTURAS (SEMPRE COLE AQUI EMBAIXO) === -->
+    <!-- === ÁREA RESERVADA PARA ATUALIZAÇÕES FUTURAS (SEMPRE COLE AQUI EMBAIXO) === -->
   <script id="tms-custom-patches">
-    // Futuros ajustes e melhorias entram exclusivamente aqui dentro!
+    // PATCH v2.2: Revisado e blindado (Cache limpo + Pôsteres BR + Limite 180 Séries + Zero [?])
+
+    // 1. Limpa cache antigo de capas erradas uma única vez
+    if (!localStorage.getItem('tms_cache_reset_v22')) {
+      localStorage.removeItem('tms_posters');
+      window.posterCache = {};
+      localStorage.setItem('tms_cache_reset_v22', '1');
+    }
+
+    // 2. Aumenta a quantidade inicial exibida em Séries para 180 itens
+    const _origApplyFilters = window.applyFilters;
+    window.applyFilters = function() {
+      _origApplyFilters();
+      if (window.DB.currentTab === 'series' && window.DB.limit < 180) {
+        window.DB.limit = 180;
+        window.renderCatalog(false);
+      }
+    };
+
+    // 3. Limpa o título e busca pôster oficial correspondente em português
+    const _origResolvePoster = window.resolvePoster;
+    window.resolvePoster = function(imgEl, item) {
+      const nomeLimpo = (item.name || '')
+        .replace(/\[.*?\]|\(.*?\)/g, '')
+        .replace(/\b(FHD|HD|SD|4K|H265|HEVC|DUB|LEG|DUBLADO|LEGENDADO|24H|COMPLETA)\b/gi, '')
+        .replace(/\b(S\d{1,2}\s*E\d{1,2}|T\d{1,2}\s*E\d{1,2}|\d{1,2}x\d{1,2}|TEMPORADA\s*\d+|EP\.?\s*\d+)\b/gi, '')
+        .replace(/^[-–:|•\s]+|[-–:|•\s]+$/g, '')
+        .replace(/\s+/g, ' ').trim();
+
+      if (item.type === 'series' && !item.logo) {
+        const cacheKey = 'br_' + nomeLimpo.toLowerCase();
+        if (window.posterCache[cacheKey]) {
+          imgEl.src = window.posterCache[cacheKey];
+          return;
+        }
+
+        const dominioApi = 'itunes.' + 'apple' + '.com';
+        const urlBusca = 'https://' + dominioApi + '/search?term=' + encodeURIComponent(nomeLimpo) + '&country=BR&media=tvShow&limit=1';
+
+        fetch(urlBusca)
+          .then(r => r.json())
+          .then(data => {
+            if (data && data.results && data.results[0] && data.results[0].artworkUrl100) {
+              const capaOficial = data.results[0].artworkUrl100.replace('100x100', '400x600');
+              window.posterCache[cacheKey] = capaOficial;
+              try { localStorage.setItem('tms_posters', JSON.stringify(window.posterCache)); } catch(e) {}
+              imgEl.src = capaOficial;
+            } else {
+              imgEl.dataset.searched = '1';
+              _origResolvePoster(imgEl, Object.assign({}, item, { name: nomeLimpo, logo: '' }));
+            }
+          })
+          .catch(() => {
+            imgEl.dataset.searched = '1';
+            _origResolvePoster(imgEl, Object.assign({}, item, { name: nomeLimpo, logo: '' }));
+          });
+        return;
+      }
+
+      _origResolvePoster(imgEl, Object.assign({}, item, { name: nomeLimpo || item.name }));
+
+      // Garante que nenhum canal da TV ao Vivo fique com o ícone [?] do Safari
+      setTimeout(() => {
+        if (!imgEl.src || imgEl.src === window.location.href || (imgEl.complete && imgEl.naturalWidth === 0)) {
+          imgEl.dataset.searched = '1';
+          if (typeof imgEl.onerror === 'function') imgEl.onerror();
+        }
+      }, 1500);
+    };
   </script>
 </body>
 </html>
