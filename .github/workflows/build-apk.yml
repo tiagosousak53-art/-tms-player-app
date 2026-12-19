@@ -23,12 +23,20 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Preparar Capacitor Android
+      - name: Preparar Capacitor e Aplicar Icone
         run: |
-          mkdir -p www
+          mkdir -p www assets
           cp index.html www/index.html
           npm install
+          npm install @capacitor/assets --save-dev
           npx cap add android
+          if [ -f "ícone.png" ]; then
+            sudo apt-get update && sudo apt-get install -y imagemagick
+            convert "ícone.png" -resize 1024x1024! assets/icon-only.png
+            convert "ícone.png" -resize 1024x1024! assets/icon-foreground.png
+            convert "ícone.png" -resize 2732x2732! assets/splash.png
+            npx capacitor-assets generate --android --iconBackgroundColor '#080a10' --splashBackgroundColor '#080a10'
+          fi
           npx cap sync android
 
       - name: Liberar HTTP no AndroidManifest
@@ -46,4 +54,3 @@ jobs:
         with:
           name: TMS-Play-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
-
