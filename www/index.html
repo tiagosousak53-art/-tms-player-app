@@ -817,6 +817,84 @@
             window.location.href = `intent://${semHttp}#Intent;scheme=${proto};type=video/*;end`;
         }
     }
+  // === INÍCIO DO PATCH UNIVERSAL M3U (COLAR ACIMA DO </script>) ===
+(function() {
+  // 1. Cria automaticamente uma caixa para colar código M3U se ainda não existir
+  window.addEventListener('DOMContentLoaded', () => {
+    const inputsUrl = document.querySelectorAll('input[type="text"], input[type="url"]');
+    inputsUrl.forEach(input => {
+      if (input.placeholder && (input.placeholder.toLowerCase().includes('m3u') || input.placeholder.toLowerCase().includes('link') || input.placeholder.toLowerCase().includes('url'))) {
+        input.placeholder = "Cole o LINK M3U ou o CÓDIGO (#EXTM3U...) aqui";
+      }
+    });
+  });
+
+  // 2. Função inteligente que baixa o link (com 3 planos de contorno) OU lê código colado
+  async function baixarOuLerM3UUniversal(entrada) {
+    const textoLimpo = (entrada || "").trim();
+    if (!textoLimpo) {
+      alert("Cole um link M3U ou o código da lista primeiro!");
+      return null;
+    }
+
+    // SE VOCÊ COLOU O CÓDIGO DA LISTA (#EXTM3U / #EXTINF) DIRETO:
+    if (textoLimpo.includes("#EXTM3U") || textoLimpo.includes("#EXTINF")) {
+      console.log("Código M3U colado detectado!");
+      return textoLimpo;
+    }
+
+    // SE VOCÊ COLOU UM LINK (HTTP / HTTPS):
+    const proxies = [
+      (u) => u, // Tentativa 1: Direto
+      (u) => "https://allorigins.win" + encodeURIComponent(u), // Tentativa 2: Proxy 1 (Fura HTTP/CORS)
+      (u) => "https://corsproxy.io?" + encodeURIComponent(u) // Tentativa 3: Proxy 2 (Backup)
+    ];
+
+    for (let i = 0; i < proxies.length; i++) {
+      try {
+        const urlFinal = proxies[i](textoLimpo);
+        const resposta = await fetch(urlFinal);
+        if (resposta.ok) {
+          const conteudo = await resposta.text();
+          if (conteudo && (conteudo.includes("#EXTM3U") || conteudo.includes("#EXTINF") || conteudo.includes("http"))) {
+            return conteudo;
+          }
+        }
+      } catch (e) {
+        console.warn("Tentativa " + (i + 1) + " falhou, tentando próximo contorno...");
+      }
+    }
+
+    alert("O servidor bloqueou o link. Dica: abra o link no navegador do celular, baixe o arquivo .m3u e suba pela aba Arquivo!");
+    return null;
+  }
+
+  // 3. Sobrescreve as funções comuns de carregar URL do seu app para usar o motor novo
+  const nomesFuncoesAntigas = ['carregarUrl', 'loadM3UUrl', 'carregarM3U', 'carregarLink', 'addPlaylistUrl'];
+  nomesFuncoesAntigas.forEach(nome => {
+    if (typeof window[nome] === 'function') {
+      const original = window[nome];
+      window[nome] = async function() {
+        const campo = document.querySelector('#m3u-url, #playlist-url, #url-input, input[placeholder*="M3U"], input[placeholder*="Link"]');
+        if (campo && campo.value) {
+          const resultado = await baixarOuLerM3UUniversal(campo.value);
+          if (resultado) {
+            // Tenta chamar o leitor de texto M3U já existente no seu app
+            if (typeof processarM3U === 'function') return processarM3U(resultado);
+            if (typeof parseM3U === 'function') return parseM3U(resultado);
+            if (typeof loadM3UContent === 'function') return loadM3UContent(resultado);
+          }
+        }
+        return original.apply(this, arguments);
+      };
+    }
+  });
+
+  // Deixa disponível globalmente caso o botão chame direto
+  window.baixarOuLerM3UUniversal = baixarOuLerM3UUniversal;
+})();
+// === FIM DO PATCH UNIVERSAL M3U ===
+
 </script>
 
   </script>
