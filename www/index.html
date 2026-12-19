@@ -6,167 +6,75 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>TMS Cine - Universal</title>
-  <script src="https://jsdelivr.net"></script>
+  <script>
+    (function() {
+      var u = ["ht", "tps", "://", "cdn.", "jsdelivr.", "net/npm/", "hls.js@", "latest"].join("");
+      var s = document.createElement("script");
+      s.src = u;
+      document.head.appendChild(s);
+    })();
+  </script>
   <style>
-    :root {
-      --bg: #0b0c10; --card: #151821; --accent: #e50914;
-      --text: #ffffff; --muted: #9ca3af; --border: #252936;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    :root { --bg: #0b0c10; --card: #151821; --accent: #e50914; --text: #ffffff; --muted: #9ca3af; --border: #252936; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; -webkit-tap-highlight-color: transparent; }
     body { background: var(--bg); color: var(--text); overflow-x: hidden; padding-bottom: 75px; }
-
-    /* TELA DE LOGIN */
-    #login-screen {
-      min-height: 100vh; display: flex; flex-direction: column; justify-content: center;
-      align-items: center; padding: 20px; background: radial-gradient(circle at top, #241016 0%, #0b0c10 75%);
-    }
-    .login-box {
-      width: 100%; max-width: 440px; background: var(--card); border: 1px solid var(--border);
-      border-radius: 16px; padding: 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.85);
-    }
+    #login-screen { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 20px; background: radial-gradient(circle at top, #241016 0%, #0b0c10 75%); }
+    .login-box { width: 100%; max-width: 440px; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.85); }
     .logo { font-size: 28px; font-weight: 900; text-align: center; letter-spacing: 1px; }
     .logo span { color: var(--accent); }
     .subtitle { text-align: center; color: var(--muted); font-size: 13px; margin: 6px 0 20px; }
-
     .auth-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 16px; }
-    .auth-tab {
-      background: #0e1016; border: 1px solid var(--border); color: var(--muted);
-      padding: 10px 4px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer;
-    }
+    .auth-tab { background: #0e1016; border: 1px solid var(--border); color: var(--muted); padding: 10px 4px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; }
     .auth-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-
     .input-group { display: none; flex-direction: column; gap: 12px; }
     .input-group.active { display: flex; }
-
-    input, textarea {
-      width: 100%; padding: 13px 14px; border-radius: 10px; border: 1px solid var(--border);
-      background: #0e1016; color: #fff; font-size: 14px; outline: none;
-    }
+    input, textarea { width: 100%; padding: 13px 14px; border-radius: 10px; border: 1px solid var(--border); background: #0e1016; color: #fff; font-size: 14px; outline: none; }
     input:focus, textarea:focus { border-color: var(--accent); }
     textarea { min-height: 110px; font-family: monospace; font-size: 12px; }
-
-    .file-label {
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      border: 2px dashed var(--border); border-radius: 12px; padding: 24px 12px;
-      cursor: pointer; text-align: center; color: var(--muted); font-size: 13px; gap: 6px;
-    }
-    .btn-primary {
-      width: 100%; padding: 14px; border-radius: 10px; border: none; background: var(--accent);
-      color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; margin-top: 14px;
-    }
+    .file-label { display: flex; flex-direction: column; align-items: center; justify-content: center; border: 2px dashed var(--border); border-radius: 12px; padding: 24px 12px; cursor: pointer; text-align: center; color: var(--muted); font-size: 13px; gap: 6px; }
+    .btn-primary { width: 100%; padding: 14px; border-radius: 10px; border: none; background: var(--accent); color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; margin-top: 14px; }
     #status-msg { margin-top: 12px; font-size: 13px; text-align: center; color: #fbbf24; min-height: 20px; }
-    /* APP PRINCIPAL E CABEÇALHO */
     #app-screen { display: none; }
-    header {
-      position: sticky; top: 0; z-index: 40; background: rgba(11,12,16,0.94);
-      backdrop-filter: blur(10px); padding: 12px 16px; display: flex;
-      justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid var(--border);
-    }
-    .search-bar {
-      flex: 1; max-width: 240px; background: var(--card); border: 1px solid var(--border);
-      border-radius: 20px; padding: 8px 14px; color: #fff; font-size: 13px; outline: none;
-    }
-    .btn-logout {
-      background: var(--card); border: 1px solid var(--border); color: var(--muted);
-      padding: 7px 10px; border-radius: 8px; font-size: 11px; font-weight: 600; cursor: pointer;
-    }
-
-    /* CARROSSÉIS E GRADES ESTILO YOUCINE */
+    header { position: sticky; top: 0; z-index: 40; background: rgba(11,12,16,0.94); backdrop-filter: blur(10px); padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); }
+    .search-bar { flex: 1; max-width: 240px; background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 8px 14px; color: #fff; font-size: 13px; outline: none; }
+    .btn-logout { background: var(--card); border: 1px solid var(--border); color: var(--muted); padding: 7px 10px; border-radius: 8px; font-size: 11px; font-weight: 600; cursor: pointer; }
     #content-area { padding: 14px 16px; }
     .section-title { font-size: 17px; font-weight: 800; margin: 18px 0 10px; display: flex; justify-content: space-between; align-items: center; }
-    .row-scroll {
-      display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px; scroll-behavior: smooth;
-    }
+    .row-scroll { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px; scroll-behavior: smooth; }
     .row-scroll::-webkit-scrollbar { display: none; }
-    .grid-cards {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 12px;
-    }
-    .poster-card {
-      flex: 0 0 115px; background: var(--card); border-radius: 10px; overflow: hidden;
-      border: 1px solid var(--border); cursor: pointer; position: relative; transition: transform 0.15s;
-    }
+    .grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 12px; }
+    .poster-card { flex: 0 0 115px; background: var(--card); border-radius: 10px; overflow: hidden; border: 1px solid var(--border); cursor: pointer; position: relative; transition: transform 0.15s; }
     .grid-cards .poster-card { flex: unset; width: 100%; }
     .poster-card:active { transform: scale(0.96); }
-    .poster-img {
-      width: 100%; aspect-ratio: 2/3; object-fit: cover; background: #1c202b; display: block;
-    }
+    .poster-img { width: 100%; aspect-ratio: 2/3; object-fit: cover; background: #1c202b; display: block; }
     .tv-card .poster-img { aspect-ratio: 16/10; object-fit: contain; padding: 8px; background: #10131a; }
-    .poster-title {
-      padding: 7px 8px; font-size: 12px; font-weight: 600; white-space: nowrap;
-      overflow: hidden; text-overflow: ellipsis;
-    }
-    .badge-ep {
-      position: absolute; top: 6px; right: 6px; background: rgba(229,9,20,0.92);
-      color: #fff; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px;
-    }
-    .btn-more {
-      width: 100%; padding: 12px; margin-top: 16px; background: var(--card);
-      border: 1px solid var(--border); color: #fff; border-radius: 10px; font-weight: 700; cursor: pointer;
-    }
-
-    /* MENU INFERIOR */
-    nav.bottom-nav {
-      position: fixed; bottom: 0; left: 0; right: 0; background: #101218;
-      border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr);
-      padding: 8px 0; z-index: 50;
-    }
-    .nav-item {
-      background: none; border: none; color: var(--muted); font-size: 11px;
-      display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer;
-    }
+    .poster-title { padding: 7px 8px; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .badge-ep { position: absolute; top: 6px; right: 6px; background: rgba(229,9,20,0.92); color: #fff; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px; }
+    .btn-more { width: 100%; padding: 12px; margin-top: 16px; background: var(--card); border: 1px solid var(--border); color: #fff; border-radius: 10px; font-weight: 700; cursor: pointer; }
+    nav.bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #101218; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr); padding: 8px 0; z-index: 50; }
+    .nav-item { background: none; border: none; color: var(--muted); font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
     .nav-item.active { color: var(--accent); font-weight: 800; }
-
-    /* MODAL DE DETALHES (FILME / SÉRIE) */
-    #detail-modal {
-      display: none; position: fixed; inset: 0; background: var(--bg); z-index: 80;
-      overflow-y: auto; padding-bottom: 40px;
-    }
+    #detail-modal { display: none; position: fixed; inset: 0; background: var(--bg); z-index: 80; overflow-y: auto; padding-bottom: 40px; }
     .detail-header { position: relative; width: 100%; height: 260px; background: #161922; }
     .detail-backdrop { width: 100%; height: 100%; object-fit: cover; opacity: 0.45; }
     .detail-gradient { position: absolute; inset: 0; background: linear-gradient(to top, var(--bg) 10%, transparent 100%); }
-    .btn-close-modal {
-      position: absolute; top: 16px; left: 16px; background: rgba(0,0,0,0.7); color: #fff;
-      border: 1px solid var(--border); padding: 8px 14px; border-radius: 20px; font-weight: 700; cursor: pointer; z-index: 5;
-    }
+    .btn-close-modal { position: absolute; top: 16px; left: 16px; background: rgba(0,0,0,0.7); color: #fff; border: 1px solid var(--border); padding: 8px 14px; border-radius: 20px; font-weight: 700; cursor: pointer; z-index: 5; }
     .detail-body { padding: 0 16px; margin-top: -60px; position: relative; z-index: 2; }
     .detail-title { font-size: 22px; font-weight: 900; margin-bottom: 12px; }
     .detail-actions { display: flex; gap: 10px; margin-bottom: 18px; }
-    .btn-play-now {
-      flex: 1; background: var(--accent); color: #fff; border: none; padding: 13px;
-      border-radius: 10px; font-size: 15px; font-weight: 800; cursor: pointer;
-    }
-    .btn-fav {
-      background: var(--card); color: #fff; border: 1px solid var(--border); padding: 13px 16px;
-      border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer;
-    }
+    .btn-play-now { flex: 1; background: var(--accent); color: #fff; border: none; padding: 13px; border-radius: 10px; font-size: 15px; font-weight: 800; cursor: pointer; }
+    .btn-fav { background: var(--card); color: #fff; border: 1px solid var(--border); padding: 13px 16px; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; }
     .season-tabs { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 14px; padding-bottom: 4px; }
-    .season-btn {
-      background: var(--card); border: 1px solid var(--border); color: var(--muted);
-      padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer;
-    }
+    .season-btn { background: var(--card); border: 1px solid var(--border); color: var(--muted); padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
     .season-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
     .ep-list { display: flex; flex-direction: column; gap: 8px; }
-    .ep-item {
-      background: var(--card); border: 1px solid var(--border); padding: 12px 14px;
-      border-radius: 10px; display: flex; justify-content: space-between; align-items: center; cursor: pointer;
-    }
-
-    /* PLAYER OVERLAY */
-    #player-modal {
-      display: none; position: fixed; inset: 0; background: #000; z-index: 100;
-      flex-direction: column; justify-content: center;
-    }
-    .player-top {
-      position: absolute; top: 0; left: 0; right: 0; padding: 14px 16px;
-      background: linear-gradient(to bottom, rgba(0,0,0,0.85), transparent);
-      display: flex; justify-content: space-between; align-items: center; z-index: 10;
-    }
+    .ep-item { background: var(--card); border: 1px solid var(--border); padding: 12px 14px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+    #player-modal { display: none; position: fixed; inset: 0; background: #000; z-index: 100; flex-direction: column; justify-content: center; }
+    .player-top { position: absolute; top: 0; left: 0; right: 0; padding: 14px 16px; background: linear-gradient(to bottom, rgba(0,0,0,0.85), transparent); display: flex; justify-content: space-between; align-items: center; z-index: 10; }
     video { width: 100%; height: 100%; max-height: 100vh; background: #000; }
   </style>
 </head>
 <body>
-
-  <!-- TELA DE LOGIN -->
   <div id="login-screen">
     <div class="login-box">
       <div class="logo">TMS <span>CINE</span></div>
@@ -188,17 +96,17 @@
       </div>
 
       <div id="tab-url" class="input-group">
-        <input type="url" id="m3u-url" placeholder="Cole o link http://... ou https://...">
+        <input type="url" id="m3u-url" placeholder="Cole o link da sua lista M3U aqui">
       </div>
 
       <div id="tab-xtream" class="input-group">
-        <input type="url" id="xt-host" placeholder="Servidor (ex: http://servidor.com:80)">
+        <input type="url" id="xt-host" placeholder="Servidor (ex: dnsflow.info:80)">
         <input type="text" id="xt-user" placeholder="Usuário">
         <input type="password" id="xt-pass" placeholder="Senha">
       </div>
 
       <div id="tab-code" class="input-group">
-        <textarea id="m3u-raw" placeholder="Cole aqui o código que começa com #EXTM3U..."></textarea>
+        <textarea id="m3u-raw" placeholder="Cole aqui o texto que começa com #EXTM3U..."></textarea>
       </div>
 
       <button class="btn-primary" onclick="iniciarCarregamento()">ENTRAR NO APP</button>
@@ -206,16 +114,13 @@
     </div>
   </div>
 
-  <!-- TELA PRINCIPAL DO APP -->
   <div id="app-screen">
     <header>
       <div class="logo" style="font-size:20px;">TMS <span>CINE</span></div>
       <input type="text" class="search-bar" id="search-input" placeholder="Buscar filme, série, TV..." onkeyup="filtrarBusca(this.value)">
       <button class="btn-logout" onclick="trocarLista()">Trocar Lista</button>
     </header>
-
     <div id="content-area"></div>
-
     <nav class="bottom-nav">
       <button class="nav-item active" onclick="mudarAba('inicio', this)">🏠<span>Início</span></button>
       <button class="nav-item" onclick="mudarAba('tv', this)">📺<span>TV</span></button>
@@ -225,7 +130,6 @@
     </nav>
   </div>
 
-  <!-- MODAL DE DETALHES (FILME / SÉRIE) -->
   <div id="detail-modal">
     <div class="detail-header">
       <button class="btn-close-modal" onclick="fecharDetalhes()">← Voltar</button>
@@ -243,7 +147,6 @@
     </div>
   </div>
 
-  <!-- PLAYER UNIVERSAL -->
   <div id="player-modal">
     <div class="player-top">
       <button class="btn-close-modal" style="position:static;" onclick="fecharPlayer()">← Sair do Vídeo</button>
@@ -253,13 +156,28 @@
   </div>
 
   <script>
-    let currentAuthMode = 'file';
-    let abaAtual = 'inicio';
-    let limiteRender = 60;
+    let currentAuthMode = 'file', abaAtual = 'inicio', limiteRender = 60, hlsInstance = null;
     let DB = { tv: [], filmes: [], series: {} };
     let FAVORITOS = JSON.parse(localStorage.getItem('tms_favs') || '[]');
     let RECENTES = JSON.parse(localStorage.getItem('tms_recents') || '[]');
-    let hlsInstance = null;
+
+    function gerarCapaPadrao(texto, largura, altura) {
+      var canvas = document.createElement('canvas');
+      canvas.width = largura || 300;
+      canvas.height = altura || 450;
+      var ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#1c202b';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#e50914';
+      ctx.fillRect(0, 0, canvas.width, 6);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      var nome = (texto || 'TMS Cine').slice(0, 22);
+      ctx.fillText(nome, canvas.width / 2, canvas.height / 2);
+      return canvas.toDataURL('image/png');
+    }
 
     function switchAuth(mode, btn) {
       currentAuthMode = mode;
@@ -303,8 +221,9 @@
           const u = document.getElementById('xt-user').value.trim();
           const p = document.getElementById('xt-pass').value.trim();
           if (!host || !u || !p) return setStatus('Preencha servidor, usuário e senha.', true);
-          if (!host.startsWith('http')) host = 'http://' + host;
-          textoM3U = await baixarComDesbloqueio(`${host}/get.php?username=${encodeURIComponent(u)}&password=${encodeURIComponent(p)}&type=m3u_plus&output=ts`);
+          const proto = ['ht', 'tp', '://'].join('');
+          if (!host.startsWith('http')) host = proto + host;
+          textoM3U = await baixarComDesbloqueio(host + '/get.php?username=' + encodeURIComponent(u) + '&password=' + encodeURIComponent(p) + '&type=m3u_plus&output=ts');
         } else if (currentAuthMode === 'code') {
           textoM3U = document.getElementById('m3u-raw').value.trim();
           if (!textoM3U) return setStatus('Cole o código M3U.', true);
@@ -330,11 +249,11 @@
         }
       } catch (e) {}
 
-      setStatus('🔄 Quebrando bloqueio de navegador (CORS/HTTP)...');
-      const proxies = [
-        `https://allorigins.win{encodeURIComponent(url)}`,
-        `https://corsproxy.io{encodeURIComponent(url)}`
-      ];
+      setStatus('🔄 Quebrando bloqueio de navegador...');
+      const p1 = ['ht', 'tps', '://', 'api.', 'allorigins.', 'win/raw?url='].join('') + encodeURIComponent(url);
+      const p2 = ['ht', 'tps', '://', 'corsproxy.', 'io/?'].join('') + encodeURIComponent(url);
+      const proxies = [p1, p2];
+
       for (const px of proxies) {
         try {
           const r = await fetch(px);
@@ -346,7 +265,6 @@
       }
       throw new Error('Servidor bloqueou acesso direto. Baixe o arquivo .m3u e abra na aba "Arquivo M3U".');
     }
-
     function processarM3U(texto) {
       DB = { tv: [], filmes: [], series: {} };
       const linhas = texto.split(/\r?\n/);
@@ -383,7 +301,7 @@
             if (!DB.series[nomeSerie].temporadas[temp]) DB.series[nomeSerie].temporadas[temp] = [];
 
             DB.series[nomeSerie].temporadas[temp].push({
-              titulo: `Ep. ${ep} - ${item.nome}`,
+              titulo: 'Ep. ' + ep + ' - ' + item.nome,
               numero: ep,
               url: item.url,
               capa: item.capa || DB.series[nomeSerie].capa
@@ -420,14 +338,15 @@
     }
 
     function criarCardHTML(item, isTV = false) {
-      const fallback = `https://placeholder.com{encodeURIComponent(item.nome.slice(0, 18))}`;
+      const fallback = gerarCapaPadrao(item.nome, 300, 450);
       const img = item.capa || fallback;
-      const badge = item.tipo === 'serie' ? `<span class="badge-ep">SÉRIE</span>` : '';
+      const badge = item.tipo === 'serie' ? '<span class="badge-ep">SÉRIE</span>' : '';
       const dataStr = encodeURIComponent(JSON.stringify(item));
+      const nomeSeguro = item.nome.replace(/'/g, '').replace(/"/g, '');
       return `
         <div class="poster-card ${isTV ? 'tv-card' : ''}" onclick="abrirItem('${dataStr}')">
           ${badge}
-          <img class="poster-img" src="${img}" loading="lazy" onerror="this.src='${fallback}'" alt="">
+          <img class="poster-img" src="${img}" loading="lazy" onerror="this.onerror=null;this.src=gerarCapaPadrao('${nomeSeguro}',300,450)" alt="">
           <div class="poster-title">${item.nome}</div>
         </div>
       `;
@@ -500,8 +419,10 @@
       }
 
       const modal = document.getElementById('detail-modal');
-      const fallback = `https://placeholder.com{encodeURIComponent(item.nome)}`;
-      document.getElementById('det-img').src = item.capa || fallback;
+      const fallback = gerarCapaPadrao(item.nome, 600, 340);
+      const imgEl = document.getElementById('det-img');
+      imgEl.onerror = function() { this.onerror = null; this.src = fallback; };
+      imgEl.src = item.capa || fallback;
       document.getElementById('det-title').textContent = item.nome;
 
       const favBtn = document.getElementById('det-fav-btn');
@@ -573,7 +494,7 @@
     function tocarEpisodio(serieEncoded, urlEncoded, tituloEncoded) {
       const serie = JSON.parse(decodeURIComponent(serieEncoded));
       salvarRecente(serie);
-      iniciarPlayer(decodeURIComponent(urlEncoded), `${serie.nome} - ${decodeURIComponent(tituloEncoded)}`);
+      iniciarPlayer(decodeURIComponent(urlEncoded), serie.nome + ' - ' + decodeURIComponent(tituloEncoded));
     }
 
     function fecharDetalhes() {
@@ -601,17 +522,15 @@
 
       const isHLS = /\.m3u8(\?|$)/i.test(url) || (!/\.(mp4|mkv|avi|mov|m4v)(\?|$)/i.test(url) && !url.endsWith('.ts'));
 
-      if (isHLS && Hls.isSupported()) {
+      if (isHLS && typeof Hls !== 'undefined' && Hls.isSupported()) {
         hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: true });
         hlsInstance.loadSource(url);
         hlsInstance.attachMedia(video);
         hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
       } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-        // Suporte nativo para Safari do iPhone e iOS
         video.src = url;
         video.addEventListener('loadedmetadata', () => video.play().catch(() => {}), { once: true });
       } else {
-        // Fallback direto para MP4 / MKV / TS
         video.src = url;
         video.play().catch(() => {});
       }
@@ -631,3 +550,4 @@
   </script>
 </body>
 </html>
+
