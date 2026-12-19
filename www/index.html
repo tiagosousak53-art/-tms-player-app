@@ -954,16 +954,41 @@
 
       <!-- === ÁREA RESERVADA PARA ATUALIZAÇÕES FUTURAS (SEMPRE COLE AQUI EMBAIXO) === -->
   <script id="tms-custom-patches">
-    // PATCH v3: Mata capa repetida do servidor (cara na árvore) + Busca pôster real para TODAS as séries
+    // PATCH v4: Zero ícone [?] no Safari (SVG Base64 blindado) + Capas reais nas Séries
 
-    // 1. Limpa cache antigo para refazer as capas do zero
-    if (!localStorage.getItem('tms_cache_reset_v3')) {
+    if (!localStorage.getItem('tms_cache_reset_v4')) {
       localStorage.removeItem('tms_posters');
       window.posterCache = {};
-      localStorage.setItem('tms_cache_reset_v3', '1');
+      localStorage.setItem('tms_cache_reset_v4', '1');
     }
 
-    // 2. Aumenta o carregamento inicial de Séries para 180 itens
+    // Gera capa gráfica azul gradiente 100% compatível com iPhone/Safari (nunca dá [?])
+    window.gerarCapaSeguraSafari = function(titulo, tipo) {
+      const limpo = (titulo || 'TMS Play')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9\s\-:]/g, '')
+        .trim().slice(0, 22) || 'TMS PLAY';
+
+      const etiqueta = tipo === 'live' ? 'AO VIVO' : (tipo === 'series' ? 'SERIE' : 'FILME');
+      const svg = `<svg xmlns="http://w3.org" width="300" height="450" viewBox="0 0 300 450">
+        <defs>
+          <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#090d16"/>
+            <stop offset="55%" stop-color="#172554"/>
+            <stop offset="100%" stop-color="#0284c7"/>
+          </linearGradient>
+        </defs>
+        <rect width="300" height="450" fill="url(#bg)"/>
+        <circle cx="150" cy="175" r="48" fill="rgba(56,189,248,0.16)" stroke="#38bdf8" stroke-width="2"/>
+        <polygon points="140,155 140,195 172,175" fill="#38bdf8"/>
+        <text x="150" y="268" font-family="Arial,sans-serif" font-size="14" font-weight="bold" fill="#7dd3fc" text-anchor="middle" letter-spacing="2">${etiqueta}</text>
+        <text x="150" y="305" font-family="Arial,sans-serif" font-size="17" font-weight="bold" fill="#ffffff" text-anchor="middle">${limpo}</text>
+      </svg>`;
+
+      return 'data:image/svg+xml;base64,' + btoa(svg);
+    };
+
+    // Aumenta carregamento inicial de Séries
     const _origApplyFilters = window.applyFilters;
     window.applyFilters = function() {
       _origApplyFilters();
@@ -973,7 +998,7 @@
       }
     };
 
-    // 3. Detecta URLs de capas genéricas/repetidas na lista de séries (ex: foto do cara na árvore)
+    // Detecta logos genéricas repetidas na lista de séries
     window.getRepeatedLogos = function() {
       if (window._repeatedLogosSet) return window._repeatedLogosSet;
       const counts = {};
@@ -989,43 +1014,60 @@
       return rep;
     };
 
-    // 4. Busca capa real sempre que a logo faltar OU for repetida do servidor
-    const _origResolvePoster = window.resolvePoster;
+    // Substitui o carregador de imagens para nunca permitir [?]
     window.resolvePoster = function(imgEl, item) {
       const nomeLimpo = (item.name || '')
         .replace(/\[.*?\]|\(.*?\)/g, '')
         .replace(/\b(FHD|HD|SD|4K|H265|HEVC|DUB|LEG|DUBLADO|LEGENDADO|24H|COMPLETA)\b/gi, '')
         .replace(/\b(S\d{1,2}\s*E\d{1,2}|T\d{1,2}\s*E\d{1,2}|\d{1,2}x\d{1,2}|TEMPORADA\s*\d+|EP\.?\s*\d+)\b/gi, '')
         .replace(/^[-–:|•\s]+|[-–:|•\s]+$/g, '')
-        .replace(/\s+/g, ' ').trim();
+        .replace(/\s+/g, ' ').trim() || item.name;
 
+      const capaFallback = window.gerarCapaSeguraSafari(nomeLimpo, item.type);
       const logoAtual = (item.logo || '').trim();
       const repetidas = window.getRepeatedLogos();
-      const logoEhGenerica = !logoAtual || repetidas.has(logoAtual);
+      const precisaBuscar = !logoAtual || (item.type === 'series' && repetidas.has(logoAtual));
 
-      if (item.type === 'series' && logoEhGenerica) {
-        const cacheKey = 'ser_v3_' + nomeLimpo.toLowerCase();
-        if (window.posterCache[cacheKey]) {
-          imgEl.src = window.posterCache[cacheKey];
-          return;
+      // Coloca imediatamente a arte segura (zero chance de [?] enquanto carrega)
+      imgEl.src = capaFallback;
+
+      imgEl.onerror = function() {
+        if (imgEl.src !== capaFallback) {
+          imgEl.src = capaFallback;
         }
+      };
 
-        // Mostra arte azul imediata enquanto busca o pôster oficial para não piscar
-        imgEl.dataset.searched = '1';
-        _origResolvePoster(imgEl, Object.assign({}, item, { name: nomeLimpo, logo: '' }));
+      // Se tem logo própria válida (ex: canais de TV ou filmes com capa única), tenta carregar ela
+      if (!precisaBuscar) {
+        let targetSrc = logoAtual;
+        if (targetSrc.startsWith('http://')) {
+          targetSrc = 'https://' + 'images.weserv.nl' + '/?url=' + encodeURIComponent(targetSrc.replace(/^http:\/\//i, '')) + '&w=320';
+        }
+        const testImg = new Image();
+        testImg.onload = () => { if (testImg.naturalWidth > 0) imgEl.src = targetSrc; };
+        testImg.src = targetSrc;
+        return;
+      }
 
-        const domApple = 'itunes.' + 'apple' + '.com';
-        const domTv = 'api.' + 'tvmaze' + '.com';
+      // Para séries/filmes sem capa própria, busca pôster oficial na internet
+      const cacheKey = 'v4_' + item.type + '_' + nomeLimpo.toLowerCase();
+      if (window.posterCache[cacheKey]) {
+        imgEl.src = window.posterCache[cacheKey];
+        return;
+      }
 
-        // Tenta primeiro no TVMaze (excelente para animes e séries como World Trigger) e depois iTunes BR
+      const domTv = 'api.' + 'tvmaze' + '.com';
+      const domApple = 'itunes.' + 'apple' + '.com';
+
+      if (item.type === 'series') {
         fetch('https://' + domTv + '/singlesearch/shows?q=' + encodeURIComponent(nomeLimpo))
           .then(r => r.ok ? r.json() : null)
           .then(tvData => {
-            if (tvData && tvData.image && (tvData.image.medium || tvData.image.original)) {
-              const poster = tvData.image.medium || tvData.image.original;
-              window.posterCache[cacheKey] = poster;
+            const urlTv = tvData && tvData.image && (tvData.image.medium || tvData.image.original);
+            if (urlTv) {
+              window.posterCache[cacheKey] = urlTv;
               try { localStorage.setItem('tms_posters', JSON.stringify(window.posterCache)); } catch(e) {}
-              imgEl.src = poster;
+              imgEl.src = urlTv;
               return true;
             }
             return false;
@@ -1035,27 +1077,30 @@
             return fetch('https://' + domApple + '/search?term=' + encodeURIComponent(nomeLimpo) + '&country=BR&media=tvShow&limit=1')
               .then(r => r.json())
               .then(apData => {
-                if (apData && apData.results && apData.results[0] && apData.results[0].artworkUrl100) {
-                  const posterBr = apData.results[0].artworkUrl100.replace('100x100', '400x600');
-                  window.posterCache[cacheKey] = posterBr;
+                const urlBr = apData && apData.results && apData.results[0] && apData.results[0].artworkUrl100;
+                if (urlBr) {
+                  const hd = urlBr.replace('100x100', '400x600');
+                  window.posterCache[cacheKey] = hd;
                   try { localStorage.setItem('tms_posters', JSON.stringify(window.posterCache)); } catch(e) {}
-                  imgEl.src = posterBr;
+                  imgEl.src = hd;
                 }
               });
           })
           .catch(() => {});
-        return;
+      } else if (item.type === 'movies') {
+        fetch('https://' + domApple + '/search?term=' + encodeURIComponent(nomeLimpo) + '&country=BR&media=movie&limit=1')
+          .then(r => r.json())
+          .then(apData => {
+            const urlMov = apData && apData.results && apData.results[0] && apData.results[0].artworkUrl100;
+            if (urlMov) {
+              const hd = urlMov.replace('100x100', '400x600');
+              window.posterCache[cacheKey] = hd;
+              try { localStorage.setItem('tms_posters', JSON.stringify(window.posterCache)); } catch(e) {}
+              imgEl.src = hd;
+            }
+          })
+          .catch(() => {});
       }
-
-      _origResolvePoster(imgEl, Object.assign({}, item, { name: nomeLimpo || item.name }));
-
-      // Elimina qualquer ícone [?] restante na TV ao Vivo
-      setTimeout(() => {
-        if (!imgEl.src || imgEl.src === window.location.href || (imgEl.complete && imgEl.naturalWidth === 0)) {
-          imgEl.dataset.searched = '1';
-          if (typeof imgEl.onerror === 'function') imgEl.onerror();
-        }
-      }, 1500);
     };
   </script>
 </body>
