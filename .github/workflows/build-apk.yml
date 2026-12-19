@@ -26,32 +26,17 @@ jobs:
       - name: Preparar arquivos e Capacitor
         run: |
           mkdir -p www assets
-          [ -f "index.html" ] && cp index.html www/index.html || true
           cp *.png www/ 2>/dev/null || true
           cp *.jpg www/ 2>/dev/null || true
           [ -f "manifest.json" ] && cp manifest.json www/manifest.json || true
+          rm -f package.json package-lock.json
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-          npx cap init "TMS Play" "com.tmsplay.app" --web-dir=www
           npx cap add android
-          cat << 'EOF' > capacitor.config.json
-          {
-            "appId": "com.tmsplay.app",
-            "appName": "TMS Play",
-            "webDir": "www",
-            "server": {
-              "androidScheme": "http",
-              "cleartext": true
-            }
-          }
-          EOF
           npx cap sync android
           mkdir -p android/app/src/main/assets/public
           cp -r www/* android/app/src/main/assets/public/
-          ICON_FILE=""
-          for f in icon.png ícone.png www/icon.png www/ícone.png; do
-            if [ -f "$f" ]; then ICON_FILE="$f"; break; fi
-          done
+          ICON_FILE=$(find . -maxdepth 2 \( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" \) ! -path "./android/*" ! -path "./node_modules/*" | head -n 1)
           if [ -n "$ICON_FILE" ]; then
             npm install @capacitor/assets --save-dev
             sudo apt-get update && sudo apt-get install -y imagemagick
