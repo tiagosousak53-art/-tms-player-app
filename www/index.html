@@ -1198,118 +1198,203 @@ setTab = function(tab) {
 };
 
 </script>
-  <script>
+ <script>
 (function() {
-  // 1. RECLASSIFICAÇÃO INTELIGENTE (TV AO VIVO vs FILMES vs SÉRIES)
-  function reclassificarTudo() {
-    if (!window.DB) return;
+  // === PATCH DEFINITIVO TMS PLAY (SEPARAÇÃO + TRAVA DE CAPA REPETIDA + INICIAL) ===
 
-    // Junta tudo que já foi carregado para reordenar sem perder nada
-    const todosItens = [
-      ...(DB.live || []),
-      ...(DB.movies || []),
-      ...(DB.series || [])
+  function classificarItem(item) {
+    const url = (item.url || '').toLowerCase();
+    const nome = (item.name || item.title || '').trim();
+    const grupo = (item.group || item.category || 'Geral').trim();
+    const grupoUp = grupo.toUpperCase();
+
+    // 1. Identifica se é Canal de TV ao Vivo
+    const ehCanal =
+      /\/live\//i.test(url) ||
+      /\.(m3u8|ts)(\?|$)/i.test(url) ||
+      (/\b(FHD|HD|SD|4K|H265|HEVC|1080P|720P)\b/i.test(nome) && !/\.(mp4|mkv|avi)/i.test(url)) ||
+      /^(CANAIS|TV|ABERTOS|ESPORTES|NOTÍCIAS|NOTICIAS|INFANTIL|DOCUMENTÁRIOS|DOCUMENTARIOS|VARIEDADES|RÁDIOS|RADIOS|CÂMERAS|CAMERAS|24H|LEGENDADOS)\b/i.test(grupoUp);
+
+    if (ehCanal) return 'live';
+
+    // 2. Identifica se é Série
+    const ehSerie =
+      item.seasons || item.episodes ||
+      /\/series\//i.test(url) ||
+      /\b(S\d{1,2}\s*E\d{1,2}|T\d{1,2}\s*E\d{1,2}|EP\.?\s*\d{1,3}|TEMPORADA\s*\d+)\b/i.test(nome) ||
+      /^(SÉRIES|SERIES|NOVELAS|ANIMES|DORAMAS)\b/i.test(grupoUp);
+
+    if (ehSerie) return 'series';
+
+    // 3. Identifica se é Filme
+    const ehFilme =
+      /\/movie\//i.test(url) ||
+      /\.(mp4|mkv|avi)(\?|$)/i.test(url) ||
+      /^(FILMES|VOD|CINEMA|LANÇAMENTOS|LANCAMENTOS|COLETÂNEA|COLETANEA)\b/i.test(grupoUp);
+
+    if (ehFilme) return 'movies';
+
+    return 'live';
+  }
+
+  function reorganizarBase(dados) {
+    if (!dados || dados._tmsCorrigido) return false;
+
+    const listaBruta = [
+      ...(Array.isArray(dados.live) ? dados.live : []),
+      ...(Array.isArray(dados.movies) ? dados.movies : []),
+      ...(Array.isArray(dados.series) ? dados.series : Object.values(dados.series || {}))
     ];
 
-    // Se ainda não carregou nada ou já foi reclassificado, evita loop
-    if (todosItens.length === 0 || window._jaReclassificado === todosItens.length) return;
+    if (listaBruta.length === 0) return false;
 
     const novaLive = [];
     const novosMovies = [];
     const novasSeries = [];
     const novasCats = { live: new Set(), movies: new Set(), series: new Set() };
 
-    todosItens.forEach(item => {
-      const url = (item.url || '').toLowerCase();
-      const nome = (item.name || item.title || '').trim();
+    listaBruta.forEach(item => {
+      if (item && (item.seasons || item.episodes)) {
+        const nomeS = (item.name || item.title || '').toUpperCase();
+        const primeiraUrl = JSON.stringify(item.seasons || item.episodes || '').toLowerCase();
+        if (/\b(FHD|HD|SD|4K)\b/.test(nomeS) && !primeiraUrl.includes('/series/')) {
+          novaLive.push(item);
+          novasCats.live.add(item.group || 'Canais');
+        } else {
+          novasSeries.push(item);
+          novasCats.series.add(item.group || 'Séries');
+        }
+        return;
+      }
+
+      const tipo = classificarItem(item);
       const grupo = (item.group || item.category || 'Geral').trim();
-      const grupoUpper = grupo.toUpperCase();
 
-      // Regra 1: É SÉRIE? (Tem S01E01, T01, EP01 no nome OU '/series/' na URL)
-      const ehSerie = /\/series\//i.test(url) || /\b(S\d{1,2}\s*E\d{1,2}|T\d{1,2}\s*E\d{1,2}|EP\.?\s*\d{1,3}|TEMPORADA\s*\d+)\b/i.test(nome);
-
-      // Regra 2: É FILME? (Tem '/movie/' na URL OU termina em .mp4/.mkv/.avi OU grupo é explicitamente VOD/Filmes sem ser canal)
-      const ehCanalTv = /\/live\//i.test(url) || /\.(m3u8|ts)(\?|$)/i.test(url) || /\b(FHD|HD|SD|4K|H265)\b/.test(nome.toUpperCase()) && !/\.(mp4|mkv|avi)/i.test(url);
-      const ehFilme = !ehSerie && !ehCanalTv && (
-        /\/movie\//i.test(url) ||
-        /\.(mp4|mkv|avi)(\?|$)/i.test(url) ||
-        /^(FILMES|VOD|LANÇAMENTOS|CINEMA|COLETÂNEA)/i.test(grupoUpper)
-      );
-
-      if (ehSerie) {
+      if (tipo === 'series') {
         novasSeries.push(item);
         novasCats.series.add(grupo);
-      } else if (ehFilme) {
+      } else if (tipo === 'movies') {
         novosMovies.push(item);
         novasCats.movies.add(grupo);
       } else {
-        // Todo o resto é Canal ao Vivo (inclusive A&E, AMC, AXN, Sony, Rádios, Câmeras)
         novaLive.push(item);
         novasCats.live.add(grupo);
       }
     });
 
-    DB.live = novaLive;
-    DB.movies = novosMovies;
-    DB.series = novasSeries;
-    DB.cats = novasCats;
-    window._jaReclassificado = todosItens.length;
-
-    // Atualiza o contador do topo e a aba atual
-    const badgeTotal = document.querySelector('.badge, [id*="total"], [class*="count"]');
-    if (typeof setTab === 'function') {
-      setTab(DB.currentTab || 'home');
-    }
+    dados.live = novaLive;
+    dados.movies = novosMovies;
+    dados.series = novasSeries;
+    dados.cats = novasCats;
+    dados._tmsCorrigido = true;
+    return true;
   }
 
-  // 2. CORRIGE IMAGENS QUEBRADAS [?] E GERA CAPA COM A INICIAL DO FILME/CANAL
-  function aplicarFallbackCapas() {
-    document.querySelectorAll('img').forEach(img => {
-      if (img.dataset.fallbackOk) return;
-      img.dataset.fallbackOk = '1';
+  // Intercepta o IndexedDB (memória salva no navegador)
+  if (window.indexedDB) {
+    const origOpen = window.indexedDB.open;
+    window.indexedDB.open = function() {
+      const req = origOpen.apply(this, arguments);
+      req.addEventListener('success', function(e) {
+        const idb = e.target.result;
+        if (idb._tmsHooked) return;
+        idb._tmsHooked = true;
+        const origTx = idb.transaction;
+        idb.transaction = function() {
+          const tx = origTx.apply(this, arguments);
+          const origStore = tx.objectStore;
+          tx.objectStore = function() {
+            const store = origStore.apply(this, arguments);
+            const origGet = store.get;
+            store.get = function() {
+              const gReq = origGet.apply(this, arguments);
+              gReq.addEventListener('success', function() {
+                if (gReq.result && (gReq.result.live || gReq.result.movies || gReq.result.series)) {
+                  reorganizarBase(gReq.result);
+                }
+              });
+              return gReq;
+            };
+            return store;
+          };
+          return tx;
+        };
+      });
+      return req;
+    };
+  }
 
-      const handleBroken = () => {
-        const card = img.closest('[class*="card"], [class*="item"], div');
-        let titulo = img.alt || (card ? card.innerText.split('\n')[0] : '') || '?';
-        titulo = titulo.trim();
-        const inicial = titulo.charAt(0).toUpperCase() || 'T';
+  // Verifica DB global se estiver acessível
+  setInterval(() => {
+    if (window.DB && !window.DB._tmsCorrigido) {
+      if (reorganizarBase(window.DB) && typeof window.setTab === 'function') {
+        window.setTab(window.DB.currentTab || 'home');
+      }
+    }
+  }, 600);
 
-        // Cria a capa estilizada com a inicial
-        const capaInicial = document.createElement('div');
-        capaInicial.style.cssText = `
-          width: 100%; height: 100%; min-height: 110px;
-          display: flex; align-items: center; justify-content: center;
-          background: linear-gradient(135deg, #1f1f2e 0%, #12121a 100%);
-          color: #ff6b00; font-size: 2.4rem; font-weight: 800;
-          letter-spacing: 1px; user-select: none; border-radius: 6px;
-        `;
-        capaInicial.textContent = inicial;
+  // === TRAVA CONTRA CAPA REPETIDA + INICIAL DO TÍTULO ===
+  function processarCapas() {
+    const imagens = Array.from(document.querySelectorAll('img'));
+    const contagemSrc = {};
 
-        img.style.display = 'none';
-        if (!img.parentNode.querySelector('.capa-inicial-gerada')) {
-          capaInicial.className = 'capa-inicial-gerada';
-          img.parentNode.insertBefore(capaInicial, img);
-        }
-      };
+    imagens.forEach(img => {
+      const src = img.getAttribute('src') || '';
+      if (src && !src.startsWith('data:')) {
+        contagemSrc[src] = (contagemSrc[src] || 0) + 1;
+      }
+    });
 
-      img.addEventListener('error', handleBroken);
-      // Se já carregou quebrada ou sem src válido
-      if (!img.src || img.src === window.location.href || (img.complete && img.naturalWidth === 0)) {
-        handleBroken();
+    imagens.forEach(img => {
+      const src = img.getAttribute('src') || '';
+      const fotoRepetida = src && contagemSrc[src] >= 3;
+
+      if (fotoRepetida && !img.dataset.tmsRepetida) {
+        img.dataset.tmsRepetida = '1';
+        substituirPorInicial(img);
+        return;
+      }
+
+      if (img.dataset.tmsCapaOk) return;
+      img.dataset.tmsCapaOk = '1';
+
+      img.addEventListener('error', () => substituirPorInicial(img));
+
+      if (!src || src === window.location.href || (img.complete && img.naturalWidth === 0)) {
+        substituirPorInicial(img);
       }
     });
   }
 
-  // Observa mudanças na tela para corrigir capas e reclassificar sempre que uma lista carregar
-  const observer = new MutationObserver(() => {
-    reclassificarTudo();
-    aplicarFallbackCapas();
-  });
+  function substituirPorInicial(img) {
+    if (!img || !img.parentNode) return;
+    if (img.parentNode.querySelector('.tms-capa-inicial')) {
+      img.style.display = 'none';
+      return;
+    }
 
-  observer.observe(document.body, { childList: true, subtree: true });
-  setTimeout(() => { reclassificarTudo(); aplicarFallbackCapas(); }, 800);
+    const card = img.closest('div[onclick], div[class*="card"], div[class*="item"], div');
+    let titulo = img.alt || '';
+    if (!titulo && card) {
+      const linhas = card.innerText.split('\n').map(l => l.trim()).filter(Boolean);
+      titulo = linhas.find(l => l.length > 1 && l !== '★') || linhas[0] || 'T';
+    }
+    const inicial = titulo.replace(/[^a-zA-Z0-9À-ÿ]/g, '').charAt(0).toUpperCase() || 'T';
+
+    const box = document.createElement('div');
+    box.className = 'tms-capa-inicial';
+    box.style.cssText = 'width:100%;height:100%;min-height:115px;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#232332 0%,#12121a 100%);color:#ff6b00;font-size:2.6rem;font-weight:900;letter-spacing:1px;user-select:none;border-radius:6px;';
+    box.textContent = inicial;
+
+    img.style.display = 'none';
+    img.parentNode.insertBefore(box, img);
+  }
+
+  new MutationObserver(processarCapas).observe(document.body, { childList: true, subtree: true });
+  setTimeout(processarCapas, 400);
 })();
 </script>
-
 </body>
 </html>
+ 
+    
