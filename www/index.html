@@ -3,900 +3,631 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>TMS Player</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>TMS Cine - Universal</title>
+  <script src="https://jsdelivr.net"></script>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; -webkit-tap-highlight-color: transparent; user-select: none; }
-    body { background: #090710; color: #fff; min-height: 100vh; overflow-x: hidden; }
-    
-    #login-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; background: radial-gradient(circle at top, #3b0764 0%, #090710 75%); }
-    .card { width: 100%; max-width: 400px; background: rgba(20, 15, 38, 0.88); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.16); border-radius: 22px; padding: 26px 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.85); }
-    .logo { text-align: center; margin-bottom: 20px; }
-    .logo h1 { font-size: 28px; font-weight: 900; background: linear-gradient(90deg, #fff, #c084fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    .logo p { font-size: 12px; color: #a1a1aa; margin-top: 4px; }
-    
-    .tabs { display: flex; background: rgba(0,0,0,0.45); border-radius: 12px; padding: 4px; margin-bottom: 16px; border: 1px solid rgba(255,255,255,0.1); }
-    .tab { flex: 1; padding: 10px; border: none; background: transparent; color: #a1a1aa; font-weight: 700; font-size: 13px; border-radius: 9px; cursor: pointer; }
-    .tab.active { background: rgba(139, 92, 246, 0.45); color: #fff; border: 1px solid rgba(168,85,247,0.6); }
-    
-    .field { margin-bottom: 12px; }
-    .field label { display: block; font-size: 12px; color: #d4d4d8; margin-bottom: 5px; }
-    .field input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.06); color: #fff; font-size: 14px; outline: none; }
-    
-    .btn { width: 100%; padding: 14px; border-radius: 12px; border: 1px solid rgba(168,85,247,0.6); background: linear-gradient(135deg, #8b5cf6, #5b21b6); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 6px; }
-    .file-btn { display: block; text-align: center; padding: 12px; margin-top: 10px; border-radius: 12px; border: 1px dashed rgba(192,132,252,0.5); background: rgba(255,255,255,0.03); color: #d8b4fe; font-size: 13px; cursor: pointer; }
-    #msg { margin-top: 12px; font-size: 13px; text-align: center; color: #c084fc; min-height: 18px; }
-    #app-view { display: none; padding-bottom: 75px; }
-    .topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 40; display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: rgba(9,7,16,0.92); backdrop-filter: blur(10px); border-bottom: 1px solid rgba(255,255,255,0.08); }
-    .topbar-title { font-size: 18px; font-weight: 900; }
-    .topbar-title span { color: #a855f7; }
-    .glass-btn { background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.18); color: #fff; padding: 6px 12px; border-radius: 16px; font-size: 12px; cursor: pointer; }
+    :root {
+      --bg: #0b0c10; --card: #151821; --accent: #e50914;
+      --text: #ffffff; --muted: #9ca3af; --border: #252936;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background: var(--bg); color: var(--text); overflow-x: hidden; padding-bottom: 75px; }
 
-    .search-box { padding: 66px 16px 10px; }
-    .search-box input { width: 100%; padding: 12px 16px; border-radius: 12px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); color: #fff; font-size: 14px; outline: none; }
+    /* TELA DE LOGIN */
+    #login-screen {
+      min-height: 100vh; display: flex; flex-direction: column; justify-content: center;
+      align-items: center; padding: 20px; background: radial-gradient(circle at top, #241016 0%, #0b0c10 75%);
+    }
+    .login-box {
+      width: 100%; max-width: 440px; background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.85);
+    }
+    .logo { font-size: 28px; font-weight: 900; text-align: center; letter-spacing: 1px; }
+    .logo span { color: var(--accent); }
+    .subtitle { text-align: center; color: var(--muted); font-size: 13px; margin: 6px 0 20px; }
 
-    .cats { display: flex; gap: 8px; overflow-x: auto; padding: 4px 16px 12px; scrollbar-width: none; }
-    .cats::-webkit-scrollbar { display: none; }
-    .cat-pill { padding: 7px 14px; border-radius: 20px; white-space: nowrap; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14); color: #a1a1aa; font-size: 12px; font-weight: 600; cursor: pointer; }
-    .cat-pill.active { background: rgba(139,92,246,0.4); border-color: #a855f7; color: #fff; }
+    .auth-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 16px; }
+    .auth-tab {
+      background: #0e1016; border: 1px solid var(--border); color: var(--muted);
+      padding: 10px 4px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .auth-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
 
-    .media-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 4px 16px; }
-    .poster-card { cursor: pointer; }
-    .poster-box { width: 100%; aspect-ratio: 2/3; border-radius: 10px; overflow: hidden; background: #161229; border: 1px solid rgba(255,255,255,0.12); position: relative; }
-    .poster-box img { width: 100%; height: 100%; object-fit: cover; }
-    .badge { position: absolute; top: 5px; left: 5px; background: rgba(9,7,16,0.8); border: 1px solid rgba(168,85,247,0.5); font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 4px; }
-    .poster-name { font-size: 11px; font-weight: 600; margin-top: 5px; color: #f4f4f5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .input-group { display: none; flex-direction: column; gap: 12px; }
+    .input-group.active { display: flex; }
 
-    .tv-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; padding: 4px 16px; }
-    .tv-card { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14); border-radius: 14px; padding: 12px; display: flex; align-items: center; gap: 10px; cursor: pointer; }
-    .tv-icon { width: 42px; height: 42px; border-radius: 10px; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; flex-shrink: 0; padding: 4px; }
-    .tv-icon img { max-width: 100%; max-height: 100%; object-fit: contain; }
-    .tv-live { font-size: 9px; font-weight: 800; color: #f87171; }
-    .tv-title { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    input, textarea {
+      width: 100%; padding: 13px 14px; border-radius: 10px; border: 1px solid var(--border);
+      background: #0e1016; color: #fff; font-size: 14px; outline: none;
+    }
+    input:focus, textarea:focus { border-color: var(--accent); }
+    textarea { min-height: 110px; font-family: monospace; font-size: 12px; }
 
-    .more-btn { display: block; width: calc(100% - 32px); margin: 16px auto; padding: 12px; border-radius: 12px; background: rgba(255,255,255,0.08); border: 1px solid #a855f7; color: #fff; font-weight: 700; font-size: 13px; cursor: pointer; }
+    .file-label {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      border: 2px dashed var(--border); border-radius: 12px; padding: 24px 12px;
+      cursor: pointer; text-align: center; color: var(--muted); font-size: 13px; gap: 6px;
+    }
+    .btn-primary {
+      width: 100%; padding: 14px; border-radius: 10px; border: none; background: var(--accent);
+      color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; margin-top: 14px;
+    }
+    #status-msg { margin-top: 12px; font-size: 13px; text-align: center; color: #fbbf24; min-height: 20px; }
+    /* APP PRINCIPAL E CABEÇALHO */
+    #app-screen { display: none; }
+    header {
+      position: sticky; top: 0; z-index: 40; background: rgba(11,12,16,0.94);
+      backdrop-filter: blur(10px); padding: 12px 16px; display: flex;
+      justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid var(--border);
+    }
+    .search-bar {
+      flex: 1; max-width: 240px; background: var(--card); border: 1px solid var(--border);
+      border-radius: 20px; padding: 8px 14px; color: #fff; font-size: 13px; outline: none;
+    }
+    .btn-logout {
+      background: var(--card); border: 1px solid var(--border); color: var(--muted);
+      padding: 7px 10px; border-radius: 8px; font-size: 11px; font-weight: 600; cursor: pointer;
+    }
 
-    #details-view { display: none; position: fixed; inset: 0; background: #090710; z-index: 80; overflow-y: auto; padding: 18px 18px 40px; }
-    .det-top { display: flex; gap: 14px; margin-top: 44px; margin-bottom: 16px; }
-    .det-poster { width: 110px; height: 162px; border-radius: 12px; object-fit: cover; border: 1px solid rgba(255,255,255,0.16); }
-    .det-info h2 { font-size: 20px; font-weight: 800; margin-bottom: 6px; }
-    .det-info p { font-size: 12px; color: #a1a1aa; margin-bottom: 12px; }
-    .seasons-bar { display: flex; gap: 8px; overflow-x: auto; margin: 14px 0; scrollbar-width: none; }
-    .s-btn { padding: 8px 14px; border-radius: 10px; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14); color: #a1a1aa; font-size: 12px; font-weight: 700; white-space: nowrap; }
-    .s-btn.active { background: rgba(139,92,246,0.4); border-color: #a855f7; color: #fff; }
-    .ep-item { display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14); padding: 13px 14px; border-radius: 12px; margin-bottom: 8px; cursor: pointer; }
+    /* CARROSSÉIS E GRADES ESTILO YOUCINE */
+    #content-area { padding: 14px 16px; }
+    .section-title { font-size: 17px; font-weight: 800; margin: 18px 0 10px; display: flex; justify-content: space-between; align-items: center; }
+    .row-scroll {
+      display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px; scroll-behavior: smooth;
+    }
+    .row-scroll::-webkit-scrollbar { display: none; }
+    .grid-cards {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 12px;
+    }
+    .poster-card {
+      flex: 0 0 115px; background: var(--card); border-radius: 10px; overflow: hidden;
+      border: 1px solid var(--border); cursor: pointer; position: relative; transition: transform 0.15s;
+    }
+    .grid-cards .poster-card { flex: unset; width: 100%; }
+    .poster-card:active { transform: scale(0.96); }
+    .poster-img {
+      width: 100%; aspect-ratio: 2/3; object-fit: cover; background: #1c202b; display: block;
+    }
+    .tv-card .poster-img { aspect-ratio: 16/10; object-fit: contain; padding: 8px; background: #10131a; }
+    .poster-title {
+      padding: 7px 8px; font-size: 12px; font-weight: 600; white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis;
+    }
+    .badge-ep {
+      position: absolute; top: 6px; right: 6px; background: rgba(229,9,20,0.92);
+      color: #fff; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px;
+    }
+    .btn-more {
+      width: 100%; padding: 12px; margin-top: 16px; background: var(--card);
+      border: 1px solid var(--border); color: #fff; border-radius: 10px; font-weight: 700; cursor: pointer;
+    }
 
-    #player-view { display: none; position: fixed; inset: 0; background: #000; z-index: 200; flex-direction: column; justify-content: center; }
-    video { width: 100%; height: 100%; object-fit: contain; background: #000; }
-    .hud { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 18px; background: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent 25%, transparent 70%, rgba(0,0,0,0.85)); transition: opacity 0.3s; z-index: 210; }
-    .hud.hide { opacity: 0; pointer-events: none; }
-    .circle-btn { width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,0.15); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.3); color: #fff; font-size: 16px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-    .play-big { width: 66px; height: 66px; border-radius: 50%; background: rgba(139,92,246,0.38); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.5); color: #fff; font-size: 24px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-    .bar-row { display: flex; align-items: center; gap: 10px; font-size: 11px; color: #e4e4e7; margin-bottom: 10px; }
-    .bar-row input { flex: 1; accent-color: #a855f7; height: 4px; }
+    /* MENU INFERIOR */
+    nav.bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; background: #101218;
+      border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr);
+      padding: 8px 0; z-index: 50;
+    }
+    .nav-item {
+      background: none; border: none; color: var(--muted); font-size: 11px;
+      display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer;
+    }
+    .nav-item.active { color: var(--accent); font-weight: 800; }
 
-    .navbar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 50; background: rgba(12,9,24,0.92); backdrop-filter: blur(14px); border-top: 1px solid rgba(255,255,255,0.12); display: flex; justify-content: space-around; padding: 10px 0; }
-    .nav-btn { background: none; border: none; color: #a1a1aa; font-size: 11px; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 3px; }
-    .nav-btn.active { color: #c084fc; }
+    /* MODAL DE DETALHES (FILME / SÉRIE) */
+    #detail-modal {
+      display: none; position: fixed; inset: 0; background: var(--bg); z-index: 80;
+      overflow-y: auto; padding-bottom: 40px;
+    }
+    .detail-header { position: relative; width: 100%; height: 260px; background: #161922; }
+    .detail-backdrop { width: 100%; height: 100%; object-fit: cover; opacity: 0.45; }
+    .detail-gradient { position: absolute; inset: 0; background: linear-gradient(to top, var(--bg) 10%, transparent 100%); }
+    .btn-close-modal {
+      position: absolute; top: 16px; left: 16px; background: rgba(0,0,0,0.7); color: #fff;
+      border: 1px solid var(--border); padding: 8px 14px; border-radius: 20px; font-weight: 700; cursor: pointer; z-index: 5;
+    }
+    .detail-body { padding: 0 16px; margin-top: -60px; position: relative; z-index: 2; }
+    .detail-title { font-size: 22px; font-weight: 900; margin-bottom: 12px; }
+    .detail-actions { display: flex; gap: 10px; margin-bottom: 18px; }
+    .btn-play-now {
+      flex: 1; background: var(--accent); color: #fff; border: none; padding: 13px;
+      border-radius: 10px; font-size: 15px; font-weight: 800; cursor: pointer;
+    }
+    .btn-fav {
+      background: var(--card); color: #fff; border: 1px solid var(--border); padding: 13px 16px;
+      border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .season-tabs { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 14px; padding-bottom: 4px; }
+    .season-btn {
+      background: var(--card); border: 1px solid var(--border); color: var(--muted);
+      padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer;
+    }
+    .season-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .ep-list { display: flex; flex-direction: column; gap: 8px; }
+    .ep-item {
+      background: var(--card); border: 1px solid var(--border); padding: 12px 14px;
+      border-radius: 10px; display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+    }
+
+    /* PLAYER OVERLAY */
+    #player-modal {
+      display: none; position: fixed; inset: 0; background: #000; z-index: 100;
+      flex-direction: column; justify-content: center;
+    }
+    .player-top {
+      position: absolute; top: 0; left: 0; right: 0; padding: 14px 16px;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.85), transparent);
+      display: flex; justify-content: space-between; align-items: center; z-index: 10;
+    }
+    video { width: 100%; height: 100%; max-height: 100vh; background: #000; }
   </style>
 </head>
 <body>
 
+  <!-- TELA DE LOGIN -->
   <div id="login-screen">
-    <div class="card">
-      <div class="logo">
-        <h1>TMS PLAYER</h1>
-        <p>Suporte +60.000 Canais, Filmes e Séries</p>
-      </div>
-      <div class="tabs">
-        <button class="tab active" onclick="setMode('m3u', this)">Lista M3U</button>
-        <button class="tab" onclick="setMode('xtream', this)">Xtream Codes</button>
+    <div class="login-box">
+      <div class="logo">TMS <span>CINE</span></div>
+      <div class="subtitle">Android & iOS Safari • Sem Travamentos</div>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" onclick="switchAuth('file', this)">Arquivo M3U</button>
+        <button class="auth-tab" onclick="switchAuth('url', this)">Link M3U</button>
+        <button class="auth-tab" onclick="switchAuth('xtream', this)">Usuário/Senha</button>
+        <button class="auth-tab" onclick="switchAuth('code', this)">Colar Código</button>
       </div>
 
-      <div id="form-m3u">
-        <div class="field">
-          <label>Cole o Link da Lista M3U / M3U8</label>
-          <input type="url" id="m3u-url" placeholder="http://servidor.com?...">
-        </div>
-        <button class="btn" onclick="loadUrl()">Carregar Lista Online</button>
-        <label class="file-btn">
-          📂 Abrir Arquivo .m3u do Celular
-          <input type="file" accept=".m3u,.m3u8,.txt" style="display:none" onchange="loadFile(event)">
+      <div id="tab-file" class="input-group active">
+        <label class="file-label" for="m3u-file">
+          <strong style="color:#fff; font-size:15px;">📁 Escolher Arquivo .m3u / .m3u8</strong>
+          <span id="file-name">Toque para abrir o gerenciador do celular</span>
         </label>
+        <input type="file" id="m3u-file" accept=".m3u,.m3u8,text/plain,*/*" style="display:none" onchange="updateFileName(this)">
       </div>
 
-      <div id="form-xtream" style="display:none;">
-        <div class="field"><label>URL do Servidor (com http://)</label><input type="url" id="xt-url" placeholder="http://servidor.com:8080"></div>
-        <div class="field"><label>Usuário</label><input type="text" id="xt-user" placeholder="Seu usuário"></div>
-        <div class="field"><label>Senha</label><input type="password" id="xt-pass" placeholder="Sua senha"></div>
-        <button class="btn" onclick="loadXtream()">Conectar Xtream</button>
+      <div id="tab-url" class="input-group">
+        <input type="url" id="m3u-url" placeholder="Cole o link http://... ou https://...">
       </div>
 
-      <div id="msg"></div>
+      <div id="tab-xtream" class="input-group">
+        <input type="url" id="xt-host" placeholder="Servidor (ex: http://servidor.com:80)">
+        <input type="text" id="xt-user" placeholder="Usuário">
+        <input type="password" id="xt-pass" placeholder="Senha">
+      </div>
+
+      <div id="tab-code" class="input-group">
+        <textarea id="m3u-raw" placeholder="Cole aqui o código que começa com #EXTM3U..."></textarea>
+      </div>
+
+      <button class="btn-primary" onclick="iniciarCarregamento()">ENTRAR NO APP</button>
+      <div id="status-msg"></div>
     </div>
   </div>
 
-  <div id="app-view">
-    <div class="topbar">
-      <div class="topbar-title">TMS <span>PLAYER</span></div>
-      <div style="display:flex; gap:8px; align-items:center;">
-        <span id="count-txt" style="font-size:11px; color:#a1a1aa;">0 itens</span>
-        <button class="glass-btn" onclick="logout()">Trocar Lista</button>
+  <!-- TELA PRINCIPAL DO APP -->
+  <div id="app-screen">
+    <header>
+      <div class="logo" style="font-size:20px;">TMS <span>CINE</span></div>
+      <input type="text" class="search-bar" id="search-input" placeholder="Buscar filme, série, TV..." onkeyup="filtrarBusca(this.value)">
+      <button class="btn-logout" onclick="trocarLista()">Trocar Lista</button>
+    </header>
+
+    <div id="content-area"></div>
+
+    <nav class="bottom-nav">
+      <button class="nav-item active" onclick="mudarAba('inicio', this)">🏠<span>Início</span></button>
+      <button class="nav-item" onclick="mudarAba('tv', this)">📺<span>TV</span></button>
+      <button class="nav-item" onclick="mudarAba('filmes', this)">🎬<span>Filmes</span></button>
+      <button class="nav-item" onclick="mudarAba('series', this)">🍿<span>Séries</span></button>
+      <button class="nav-item" onclick="mudarAba('favoritos', this)">❤️<span>Favoritos</span></button>
+    </nav>
+  </div>
+
+  <!-- MODAL DE DETALHES (FILME / SÉRIE) -->
+  <div id="detail-modal">
+    <div class="detail-header">
+      <button class="btn-close-modal" onclick="fecharDetalhes()">← Voltar</button>
+      <img id="det-img" class="detail-backdrop" src="" alt="">
+      <div class="detail-gradient"></div>
+    </div>
+    <div class="detail-body">
+      <div id="det-title" class="detail-title"></div>
+      <div class="detail-actions">
+        <button id="det-play-btn" class="btn-play-now">▶ Reproduzir</button>
+        <button id="det-fav-btn" class="btn-fav">🤍 Favoritar</button>
       </div>
-    </div>
-
-    <div class="search-box">
-      <input type="text" id="q-input" placeholder="Buscar canal, filme ou série..." oninput="renderGrid(true)">
-    </div>
-
-    <div class="cats" id="cats-bar"></div>
-    <div id="grid-box"></div>
-    <button id="more-btn" class="more-btn" style="display:none;" onclick="loadMore()">Carregar Mais Resultados</button>
-
-    <div class="navbar">
-      <button class="nav-btn active" onclick="setTab('live', this)"><span style="font-size:18px;">📺</span>TV ao Vivo</button>
-      <button class="nav-btn" onclick="setTab('movie', this)"><span style="font-size:18px;">🎬</span>Filmes</button>
-      <button class="nav-btn" onclick="setTab('series', this)"><span style="font-size:18px;">🍿</span>Séries</button>
+      <div id="det-seasons" class="season-tabs"></div>
+      <div id="det-episodes" class="ep-list"></div>
     </div>
   </div>
 
-  <div id="details-view">
-    <button class="glass-btn" onclick="closeDetails()" style="position:fixed; top:16px; left:16px; z-index:90;">← Voltar</button>
-    <div class="det-top">
-      <img id="det-poster" class="det-poster" src="" alt="">
-      <div class="det-info">
-        <h2 id="det-title">Título</h2>
-        <p id="det-sub">Categoria • Full HD</p>
-        <button id="det-play" class="btn" style="padding:10px 18px; font-size:13px;">▶ Assistir Agora</button>
-      </div>
+  <!-- PLAYER UNIVERSAL -->
+  <div id="player-modal">
+    <div class="player-top">
+      <button class="btn-close-modal" style="position:static;" onclick="fecharPlayer()">← Sair do Vídeo</button>
+      <span id="player-title" style="font-size:13px; font-weight:700; color:#fff; max-width:65%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></span>
     </div>
-    <div id="series-box" style="display:none;">
-      <div id="seasons-bar" class="seasons-bar"></div>
-      <div id="episodes-box"></div>
-    </div>
-  </div>
-
-  <div id="player-view" onclick="toggleHud()">
-    <video id="video-el" playsinline webkit-playsinline></video>
-    <div class="hud" id="hud-box" onclick="event.stopPropagation()">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <div style="display:flex; align-items:center; gap:12px;">
-          <button class="circle-btn" onclick="closePlayer()">←</button>
-          <div>
-            <div id="p-title" style="font-weight:700; font-size:15px;">Canal</div>
-            <div id="p-sub" style="font-size:11px; color:#c084fc;">Carregando sinal HD...</div>
-          </div>
-        </div>
-        <button class="glass-btn" onclick="toggleFit()">Ajustar Tela</button>
-      </div>
-
-      <div style="display:flex; justify-content:center; align-items:center; gap:28px;">
-        <button class="circle-btn" onclick="skip(-10)">-10s</button>
-        <button class="play-big" id="play-btn" onclick="togglePlay()">❚❚</button>
-        <button class="circle-btn" onclick="skip(10)">+10s</button>
-      </div>
-
-      <div>
-        <div class="bar-row">
-          <span id="t-cur">00:00</span>
-          <input type="range" id="seek-bar" value="0" min="0" max="100" oninput="scrub(this.value)">
-          <span id="t-tot">00:00</span>
-        </div>
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <button id="next-btn" class="glass-btn" style="display:none;" onclick="playNext()">Próximo Episódio ⏭</button>
-          <button class="glass-btn" onclick="goFull()" style="margin-left:auto;">⛶ Tela Cheia</button>
-        </div>
-      </div>
-    </div>
+    <video id="video-player" controls playsinline webkit-playsinline autoplay></video>
   </div>
 
   <script>
-    let liveList = [];
-    let movieList = [];
-    let seriesMap = {};
-    let curTab = 'live';
-    let curCat = 'TODOS';
-    let limit = 60;
-    let hls = null;
-    let hudTimer = null;
-    let epQueue = [];
-    let epIdx = -1;
+    let currentAuthMode = 'file';
+    let abaAtual = 'inicio';
+    let limiteRender = 60;
+    let DB = { tv: [], filmes: [], series: {} };
+    let FAVORITOS = JSON.parse(localStorage.getItem('tms_favs') || '[]');
+    let RECENTES = JSON.parse(localStorage.getItem('tms_recents') || '[]');
+    let hlsInstance = null;
 
-    const fallbackImg = "data:image/svg+xml;utf8,<svg xmlns='http://w3.org' width='400' height='600'><rect width='100%' height='100%' fill='%231e1b4b'/><text x='50%' y='50%' font-family='Arial' font-size='28' font-weight='bold' fill='%23c084fc' text-anchor='middle'>TMS PLAYER</text></svg>";
-
-    (function loadHlsEngine() {
-      const s = document.createElement('script');
-      s.src = 'https://jsdelivr.net' + '/npm/hls.js@1.5.15/dist/hls.min.js';
-      document.head.appendChild(s);
-    })();
-    function setMode(mode, btn) {
-      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    function switchAuth(mode, btn) {
+      currentAuthMode = mode;
+      document.querySelectorAll('.auth-tab').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
-      document.getElementById('form-m3u').style.display = mode === 'm3u' ? 'block' : 'none';
-      document.getElementById('form-xtream').style.display = mode === 'xtream' ? 'block' : 'none';
-      setMsg('');
+      document.querySelectorAll('.input-group').forEach(g => g.classList.remove('active'));
+      document.getElementById('tab-' + mode).classList.add('active');
+      setStatus('');
     }
 
-    function setMsg(t) {
-      document.getElementById('msg').innerText = t;
+    function updateFileName(input) {
+      document.getElementById('file-name').textContent = input.files[0] ? '✅ ' + input.files[0].name : 'Toque para abrir o gerenciador';
     }
 
-    function loadFile(e) {
-      const f = e.target.files[0];
-      if (!f) return;
-      setMsg('Lendo lista gigante, aguarde...');
-      const r = new FileReader();
-      r.onload = ev => parseM3U(ev.target.result);
-      r.readAsText(f);
+    function setStatus(msg, isError = false) {
+      const el = document.getElementById('status-msg');
+      el.style.color = isError ? '#f87171' : '#fbbf24';
+      el.textContent = msg;
     }
 
-    async function loadUrl() {
-      const u = document.getElementById('m3u-url').value.trim();
-      if (!u) return setMsg('Cole o link M3U primeiro.');
-      setMsg('Baixando lista do servidor...');
+    async function iniciarCarregamento() {
       try {
-        const res = await fetch(u);
-        if (!res.ok) throw new Error();
-        const txt = await res.text();
-        parseM3U(txt);
-      } catch {
-        setMsg('Bloqueio HTTP no navegador. Baixe o arquivo .m3u e abra pelo botão acima.');
+        setStatus('⏳ Lendo e desbloqueando lista...');
+        let textoM3U = '';
+
+        if (currentAuthMode === 'file') {
+          const f = document.getElementById('m3u-file').files[0];
+          if (!f) return setStatus('Selecione um arquivo M3U primeiro.', true);
+          textoM3U = await new Promise((res, rej) => {
+            const r = new FileReader();
+            r.onload = e => res(e.target.result);
+            r.onerror = () => rej(new Error('Erro ao ler arquivo.'));
+            r.readAsText(f);
+          });
+        } else if (currentAuthMode === 'url') {
+          const url = document.getElementById('m3u-url').value.trim();
+          if (!url) return setStatus('Cole o link M3U.', true);
+          textoM3U = await baixarComDesbloqueio(url);
+        } else if (currentAuthMode === 'xtream') {
+          let host = document.getElementById('xt-host').value.trim().replace(/\/$/, '');
+          const u = document.getElementById('xt-user').value.trim();
+          const p = document.getElementById('xt-pass').value.trim();
+          if (!host || !u || !p) return setStatus('Preencha servidor, usuário e senha.', true);
+          if (!host.startsWith('http')) host = 'http://' + host;
+          textoM3U = await baixarComDesbloqueio(`${host}/get.php?username=${encodeURIComponent(u)}&password=${encodeURIComponent(p)}&type=m3u_plus&output=ts`);
+        } else if (currentAuthMode === 'code') {
+          textoM3U = document.getElementById('m3u-raw').value.trim();
+          if (!textoM3U) return setStatus('Cole o código M3U.', true);
+        }
+
+        if (!textoM3U || !textoM3U.includes('#EXTINF')) {
+          return setStatus('Conteúdo inválido. Verifique se é uma lista M3U.', true);
+        }
+
+        setStatus('⚙️ Separando TV, Filmes e Séries...');
+        setTimeout(() => processarM3U(textoM3U), 60);
+      } catch (err) {
+        setStatus(err.message, true);
       }
     }
 
-    function loadXtream() {
-      let host = document.getElementById('xt-url').value.trim().replace(/\/$/, '');
-      const u = document.getElementById('xt-user').value.trim();
-      const p = document.getElementById('xt-pass').value.trim();
-      if (!host || !u || !p) return setMsg('Preencha servidor, usuário e senha.');
-      if (!host.startsWith('http')) host = 'http://' + host;
-      document.getElementById('m3u-url').value = `${host}/get.php?username=${encodeURIComponent(u)}&password=${encodeURIComponent(p)}&type=m3u_plus&output=m3u8`;
-      loadUrl();
-    }
-    function parseM3U(raw) {
-      liveList = [];
-      movieList = [];
-      seriesMap = {};
-      const lines = raw.split('\n');
-      let i = 0;
-      let temp = null;
+    async function baixarComDesbloqueio(url) {
+      try {
+        const r = await fetch(url);
+        if (r.ok) {
+          const t = await r.text();
+          if (t.includes('#EXTINF')) return t;
+        }
+      } catch (e) {}
 
-      function step() {
-        const end = Math.min(i + 8000, lines.length);
-        for (; i < end; i++) {
-          const line = lines[i].trim();
-          if (line.startsWith('#EXTINF:')) {
-            const title = line.split(',').pop().trim();
-            const logoM = line.match(/tvg-logo="([^"]*)"/);
-            const grpM = line.match(/group-title="([^"]*)"/);
-            temp = {
-              title: title || 'Sem título',
-              logo: (logoM && logoM[1]) ? logoM[1] : fallbackImg,
-              group: (grpM && grpM[1]) ? grpM[1] : 'Geral',
-              url: ''
-            };
-          } else if (line.startsWith('http') && temp) {
-            temp.url = line;
-            classify(temp);
-            temp = null;
+      setStatus('🔄 Quebrando bloqueio de navegador (CORS/HTTP)...');
+      const proxies = [
+        `https://allorigins.win{encodeURIComponent(url)}`,
+        `https://corsproxy.io{encodeURIComponent(url)}`
+      ];
+      for (const px of proxies) {
+        try {
+          const r = await fetch(px);
+          if (r.ok) {
+            const t = await r.text();
+            if (t.includes('#EXTINF')) return t;
           }
-        }
-        const total = liveList.length + movieList.length + Object.keys(seriesMap).length;
-        setMsg(`Processando: ${total.toLocaleString()} itens...`);
+        } catch (e) {}
+      }
+      throw new Error('Servidor bloqueou acesso direto. Baixe o arquivo .m3u e abra na aba "Arquivo M3U".');
+    }
 
-        if (i < lines.length) {
-          setTimeout(step, 10);
-        } else {
-          if (total === 0) return setMsg('Nenhum canal ou filme válido encontrado.');
-          document.getElementById('count-txt').innerText = `${total.toLocaleString()} itens`;
-          document.getElementById('login-screen').style.display = 'none';
-          document.getElementById('app-view').style.display = 'block';
-          buildCats();
-          renderGrid(true);
+    function processarM3U(texto) {
+      DB = { tv: [], filmes: [], series: {} };
+      const linhas = texto.split(/\r?\n/);
+      let infoAtual = null;
+      const regexSerie = /^(.*?)(?:\s*[-–|]?\s*(?:S|T|Temp\.?|Temporada)\s*(\d{1,2})\s*(?:E|Ep\.?|Epis[oó]dio|x)\s*(\d{1,3}))/i;
+
+      for (let i = 0; i < linhas.length; i++) {
+        const linha = linhas[i].trim();
+        if (!linha) continue;
+
+        if (linha.startsWith('#EXTINF')) {
+          const logoMatch = linha.match(/tvg-logo="([^"]*)"/i);
+          const groupMatch = linha.match(/group-title="([^"]*)"/i);
+          const nomeBruto = linha.split(',').pop().trim();
+          infoAtual = {
+            nome: nomeBruto,
+            capa: logoMatch ? logoMatch[1] : '',
+            grupo: groupMatch ? groupMatch[1] : 'Geral'
+          };
+        } else if (!linha.startsWith('#') && infoAtual) {
+          const url = linha;
+          const item = { ...infoAtual, url };
+          const matchSerie = item.nome.match(regexSerie);
+
+          if (matchSerie || /series|s[eé]ries|novelas/i.test(item.grupo)) {
+            const nomeSerie = matchSerie ? matchSerie[1].trim() : item.nome;
+            const temp = matchSerie ? parseInt(matchSerie[2], 10) : 1;
+            const ep = matchSerie ? parseInt(matchSerie[3], 10) : 1;
+
+            if (!DB.series[nomeSerie]) {
+              DB.series[nomeSerie] = { tipo: 'serie', nome: nomeSerie, capa: item.capa, grupo: item.grupo, temporadas: {} };
+            }
+            if (!DB.series[nomeSerie].capa && item.capa) DB.series[nomeSerie].capa = item.capa;
+            if (!DB.series[nomeSerie].temporadas[temp]) DB.series[nomeSerie].temporadas[temp] = [];
+
+            DB.series[nomeSerie].temporadas[temp].push({
+              titulo: `Ep. ${ep} - ${item.nome}`,
+              numero: ep,
+              url: item.url,
+              capa: item.capa || DB.series[nomeSerie].capa
+            });
+          } else if (/\.(mp4|mkv|avi|mov|m4v)(\?|$)/i.test(url) || /filme|movie|vod|cinema|lan[çc]amento/i.test(item.grupo)) {
+            DB.filmes.push({ ...item, tipo: 'filme' });
+          } else {
+            DB.tv.push({ ...item, tipo: 'tv' });
+          }
+          infoAtual = null;
         }
       }
-      step();
+
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('app-screen').style.display = 'block';
+      mudarAba('inicio', document.querySelector('.nav-item'));
     }
 
-    function classify(item) {
-      const g = item.group.toLowerCase();
-      const t = item.title;
-      const m = t.match(/(.*?)(?:[\s\-.\[(]*(?:S(\d+)|T(\d+))[\s\-.]*(?:E|EP)?(\d+)|[\s\-.]+(\d+)x(\d+))/i);
+    function trocarLista() {
+      document.getElementById('app-screen').style.display = 'none';
+      document.getElementById('login-screen').style.display = 'flex';
+      setStatus('');
+    }
 
-      if (m || g.includes('série') || g.includes('serie') || g.includes('novela') || g.includes('anime')) {
-        let sName = m ? m[1].replace(/[-:|]+$/, '').trim() : t;
-        if (!sName) sName = t;
-        const sNum = m ? parseInt(m[2] || m[3] || m[5] || '1', 10) : 1;
-        const eNum = m ? parseInt(m[4] || m[6] || '1', 10) : 1;
-
-        if (!seriesMap[sName]) {
-          seriesMap[sName] = { name: sName, logo: item.logo, group: item.group, seasons: {} };
-        }
-        if (!seriesMap[sName].seasons[sNum]) seriesMap[sName].seasons[sNum] = [];
-        seriesMap[sName].seasons[sNum].push({ epNum: eNum, title: item.title, url: item.url, logo: item.logo });
-      } else if (g.includes('filme') || g.includes('movie') || g.includes('vod') || g.includes('cinema') || /\.(mp4|mkv|avi)$/i.test(item.url)) {
-        movieList.push(item);
-      } else {
-        liveList.push(item);
+    function mudarAba(aba, btn) {
+      abaAtual = aba;
+      limiteRender = 60;
+      document.getElementById('search-input').value = '';
+      if (btn) {
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        btn.classList.add('active');
       }
-    }
-    function setTab(tab, btn) {
-      curTab = tab;
-      curCat = 'TODOS';
-      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      buildCats();
-      renderGrid(true);
+      renderizarConteudo();
     }
 
-    function getPool() {
-      if (curTab === 'live') return liveList;
-      if (curTab === 'movie') return movieList;
-      return Object.values(seriesMap);
+    function criarCardHTML(item, isTV = false) {
+      const fallback = `https://placeholder.com{encodeURIComponent(item.nome.slice(0, 18))}`;
+      const img = item.capa || fallback;
+      const badge = item.tipo === 'serie' ? `<span class="badge-ep">SÉRIE</span>` : '';
+      const dataStr = encodeURIComponent(JSON.stringify(item));
+      return `
+        <div class="poster-card ${isTV ? 'tv-card' : ''}" onclick="abrirItem('${dataStr}')">
+          ${badge}
+          <img class="poster-img" src="${img}" loading="lazy" onerror="this.src='${fallback}'" alt="">
+          <div class="poster-title">${item.nome}</div>
+        </div>
+      `;
     }
 
-    function buildCats() {
-      const pool = getPool();
-      const cats = new Set(['TODOS']);
-      pool.forEach(x => cats.add(x.group));
-      const bar = document.getElementById('cats-bar');
-      bar.innerHTML = '';
-      Array.from(cats).slice(0, 80).forEach(c => {
-        const p = document.createElement('button');
-        p.className = 'cat-pill' + (c === curCat ? ' active' : '');
-        p.innerText = c;
-        p.onclick = () => {
-          curCat = c;
-          document.querySelectorAll('.cat-pill').forEach(el => el.classList.remove('active'));
-          p.classList.add('active');
-          renderGrid(true);
-        };
-        bar.appendChild(p);
-      });
-    }
+    function renderizarConteudo(filtro = '') {
+      const area = document.getElementById('content-area');
+      const listaSeries = Object.values(DB.series);
+      const q = filtro.toLowerCase().trim();
 
-    function renderGrid(reset = false) {
-      if (reset) limit = 60;
-      const box = document.getElementById('grid-box');
-      box.innerHTML = '';
-      const q = document.getElementById('q-input').value.toLowerCase().trim();
-      let list = getPool();
-
-      if (curCat !== 'TODOS') list = list.filter(x => x.group === curCat);
-      if (q) list = list.filter(x => (x.name || x.title).toLowerCase().includes(q));
-
-      const slice = list.slice(0, limit);
-      document.getElementById('more-btn').style.display = list.length > limit ? 'block' : 'none';
-
-      if (slice.length === 0) {
-        box.innerHTML = '<p style="text-align:center;color:#a1a1aa;margin-top:30px;">Nenhum item encontrado.</p>';
+      if (q) {
+        const resFilmes = DB.filmes.filter(i => i.nome.toLowerCase().includes(q));
+        const resSeries = listaSeries.filter(i => i.nome.toLowerCase().includes(q));
+        const resTV = DB.tv.filter(i => i.nome.toLowerCase().includes(q));
+        const tudo = [...resSeries, ...resFilmes, ...resTV].slice(0, 80);
+        area.innerHTML = `<div class="section-title">Resultados para "${filtro}" (${tudo.length})</div>
+          <div class="grid-cards">${tudo.map(i => criarCardHTML(i, i.tipo === 'tv')).join('')}</div>`;
         return;
       }
 
-      if (curTab === 'live') {
-        const grid = document.createElement('div');
-        grid.className = 'tv-grid';
-        slice.forEach(ch => {
-          const card = document.createElement('div');
-          card.className = 'tv-card';
-          card.innerHTML = `
-            <div class="tv-icon"><img src="${ch.logo}" loading="lazy" onerror="this.src='${fallbackImg}'"></div>
-            <div style="overflow:hidden;">
-              <div class="tv-live">● AO VIVO</div>
-              <div class="tv-title">${ch.title}</div>
-            </div>`;
-          card.onclick = () => playStream(ch.title, ch.group, ch.url, false);
-          grid.appendChild(card);
-        });
-        box.appendChild(grid);
-      } else {
-        const grid = document.createElement('div');
-        grid.className = 'media-grid';
-        slice.forEach(item => {
-          const isSeries = curTab === 'series';
-          const label = isSeries ? item.name : item.title;
-          const card = document.createElement('div');
-          card.className = 'poster-card';
-          card.innerHTML = `
-            <div class="poster-box">
-              <span class="badge">${isSeries ? 'SÉRIE' : 'HD'}</span>
-              <img src="${item.logo}" loading="lazy" onerror="this.src='${fallbackImg}'">
-            </div>
-            <div class="poster-name">${label}</div>`;
-          card.onclick = () => openDetails(item, isSeries);
-          grid.appendChild(card);
-        });
-        box.appendChild(grid);
+      if (abaAtual === 'inicio') {
+        let html = '';
+        if (RECENTES.length) {
+          html += `<div class="section-title">🕒 Vistos Recentemente</div>
+            <div class="row-scroll">${RECENTES.slice(0, 15).map(i => criarCardHTML(i, i.tipo === 'tv')).join('')}</div>`;
+        }
+        if (listaSeries.length) {
+          html += `<div class="section-title">🍿 Séries em Destaque (${listaSeries.length})</div>
+            <div class="row-scroll">${listaSeries.slice(0, 20).map(i => criarCardHTML(i)).join('')}</div>`;
+        }
+        if (DB.filmes.length) {
+          html += `<div class="section-title">🎬 Filmes Recentes (${DB.filmes.length})</div>
+            <div class="row-scroll">${DB.filmes.slice(0, 20).map(i => criarCardHTML(i)).join('')}</div>`;
+        }
+        if (DB.tv.length) {
+          html += `<div class="section-title">📺 Canais ao Vivo (${DB.tv.length})</div>
+            <div class="row-scroll">${DB.tv.slice(0, 20).map(i => criarCardHTML(i, true)).join('')}</div>`;
+        }
+        area.innerHTML = html || '<p style="color:#9ca3af;text-align:center;margin-top:40px;">Nenhum item encontrado.</p>';
+      } else if (abaAtual === 'tv') {
+        const fatia = DB.tv.slice(0, limiteRender);
+        area.innerHTML = `<div class="section-title">📺 TV ao Vivo (${DB.tv.length})</div>
+          <div class="grid-cards">${fatia.map(i => criarCardHTML(i, true)).join('')}</div>
+          ${DB.tv.length > limiteRender ? `<button class="btn-more" onclick="carregarMais()">Carregar Mais Canais</button>` : ''}`;
+      } else if (abaAtual === 'filmes') {
+        const fatia = DB.filmes.slice(0, limiteRender);
+        area.innerHTML = `<div class="section-title">🎬 Todos os Filmes (${DB.filmes.length})</div>
+          <div class="grid-cards">${fatia.map(i => criarCardHTML(i)).join('')}</div>
+          ${DB.filmes.length > limiteRender ? `<button class="btn-more" onclick="carregarMais()">Carregar Mais Filmes</button>` : ''}`;
+      } else if (abaAtual === 'series') {
+        const fatia = listaSeries.slice(0, limiteRender);
+        area.innerHTML = `<div class="section-title">🍿 Todas as Séries (${listaSeries.length})</div>
+          <div class="grid-cards">${fatia.map(i => criarCardHTML(i)).join('')}</div>
+          ${listaSeries.length > limiteRender ? `<button class="btn-more" onclick="carregarMais()">Carregar Mais Séries</button>` : ''}`;
+      } else if (abaAtual === 'favoritos') {
+        area.innerHTML = `<div class="section-title">❤️ Meus Favoritos (${FAVORITOS.length})</div>
+          ${FAVORITOS.length ? `<div class="grid-cards">${FAVORITOS.map(i => criarCardHTML(i, i.tipo === 'tv')).join('')}</div>` : '<p style="color:#9ca3af;">Você ainda não favoritou nenhum filme ou série.</p>'}`;
       }
     }
 
-    function loadMore() {
-      limit += 60;
-      renderGrid(false);
-    }
+    function carregarMais() { limiteRender += 60; renderizarConteudo(); }
+    function filtrarBusca(val) { renderizarConteudo(val); }
+    function abrirItem(dataStr) {
+      const item = JSON.parse(decodeURIComponent(dataStr));
 
-    function openDetails(item, isSeries) {
-      const view = document.getElementById('details-view');
-      view.style.display = 'block';
-      view.scrollTop = 0;
+      if (item.tipo === 'tv') {
+        salvarRecente(item);
+        iniciarPlayer(item.url, item.nome);
+        return;
+      }
 
-      document.getElementById('det-poster').src = item.logo;
-      document.getElementById('det-title').innerText = isSeries ? item.name : item.title;
-      document.getElementById('det-sub').innerText = `${item.group} • Alta Definição`;
+      const modal = document.getElementById('detail-modal');
+      const fallback = `https://placeholder.com{encodeURIComponent(item.nome)}`;
+      document.getElementById('det-img').src = item.capa || fallback;
+      document.getElementById('det-title').textContent = item.nome;
 
-      const sBox = document.getElementById('series-box');
-      const playBtn = document.getElementById('det-play');
+      const favBtn = document.getElementById('det-fav-btn');
+      const atualizarBotaoFav = () => {
+        const jaFav = FAVORITOS.some(f => f.nome === item.nome);
+        favBtn.innerHTML = jaFav ? '❤️ Nos Favoritos' : '🤍 Favoritar';
+        favBtn.style.borderColor = jaFav ? 'var(--accent)' : 'var(--border)';
+      };
+      atualizarBotaoFav();
 
-      if (isSeries) {
-        sBox.style.display = 'block';
-        const seasons = Object.keys(item.seasons).sort((a, b) => a - b);
-        const sBar = document.getElementById('seasons-bar');
-        sBar.innerHTML = '';
+      favBtn.onclick = () => {
+        const idx = FAVORITOS.findIndex(f => f.nome === item.nome);
+        if (idx >= 0) FAVORITOS.splice(idx, 1);
+        else FAVORITOS.unshift(item);
+        localStorage.setItem('tms_favs', JSON.stringify(FAVORITOS));
+        atualizarBotaoFav();
+      };
 
-        seasons.forEach((sNum, idx) => {
-          const b = document.createElement('button');
-          b.className = 's-btn' + (idx === 0 ? ' active' : '');
-          b.innerText = `Temporada ${sNum}`;
-          b.onclick = () => {
-            document.querySelectorAll('.s-btn').forEach(el => el.classList.remove('active'));
-            b.classList.add('active');
-            renderEps(item, sNum);
-          };
-          sBar.appendChild(b);
-        });
+      const seasonsDiv = document.getElementById('det-seasons');
+      const epsDiv = document.getElementById('det-episodes');
+      const playBtn = document.getElementById('det-play-btn');
 
-        renderEps(item, seasons[0]);
-        const firstEp = item.seasons[seasons[0]][0];
-        playBtn.innerText = `▶ Assistir T${seasons[0]}:E${firstEp.epNum}`;
+      if (item.tipo === 'filme') {
+        seasonsDiv.innerHTML = '';
+        epsDiv.innerHTML = `<p style="color:#9ca3af; font-size:13px;">Categoria: ${item.grupo}</p>`;
+        playBtn.style.display = 'block';
         playBtn.onclick = () => {
-          epQueue = item.seasons[seasons[0]];
-          epIdx = 0;
-          playStream(firstEp.title, `${item.name} • T${seasons[0]}`, firstEp.url, true);
+          salvarRecente(item);
+          iniciarPlayer(item.url, item.nome);
         };
+      } else if (item.tipo === 'serie') {
+        const temps = Object.keys(item.temporadas).sort((a, b) => Number(a) - Number(b));
+        playBtn.style.display = 'block';
+
+        const renderEpisodios = (tempNum) => {
+          document.querySelectorAll('.season-btn').forEach(b => b.classList.remove('active'));
+          const btnAtivo = document.getElementById('btn-temp-' + tempNum);
+          if (btnAtivo) btnAtivo.classList.add('active');
+
+          const listaEps = item.temporadas[tempNum].sort((a, b) => a.numero - b.numero);
+          epsDiv.innerHTML = listaEps.map(ep => `
+            <div class="ep-item" onclick="tocarEpisodio('${encodeURIComponent(JSON.stringify(item))}', '${encodeURIComponent(ep.url)}', '${encodeURIComponent(ep.titulo)}')">
+              <span style="font-size:13px; font-weight:600;">${ep.titulo}</span>
+              <span style="color:var(--accent); font-weight:800;">▶</span>
+            </div>
+          `).join('');
+
+          if (listaEps[0]) {
+            playBtn.onclick = () => tocarEpisodio(encodeURIComponent(JSON.stringify(item)), encodeURIComponent(listaEps[0].url), encodeURIComponent(listaEps[0].titulo));
+          }
+        };
+
+        seasonsDiv.innerHTML = temps.map(t => `
+          <button id="btn-temp-${t}" class="season-btn" onclick="renderTemp('${encodeURIComponent(JSON.stringify(item))}', '${t}')">Temporada ${t}</button>
+        `).join('');
+
+        window.renderTemp = (itemEncoded, tNum) => {
+          const obj = JSON.parse(decodeURIComponent(itemEncoded));
+          item.temporadas = obj.temporadas;
+          renderEpisodios(tNum);
+        };
+
+        if (temps.length) renderEpisodios(temps[0]);
+      }
+
+      modal.style.display = 'block';
+    }
+
+    function tocarEpisodio(serieEncoded, urlEncoded, tituloEncoded) {
+      const serie = JSON.parse(decodeURIComponent(serieEncoded));
+      salvarRecente(serie);
+      iniciarPlayer(decodeURIComponent(urlEncoded), `${serie.nome} - ${decodeURIComponent(tituloEncoded)}`);
+    }
+
+    function fecharDetalhes() {
+      document.getElementById('detail-modal').style.display = 'none';
+      if (abaAtual === 'favoritos' || abaAtual === 'inicio') renderizarConteudo();
+    }
+
+    function salvarRecente(item) {
+      RECENTES = RECENTES.filter(r => r.nome !== item.nome);
+      RECENTES.unshift(item);
+      if (RECENTES.length > 25) RECENTES.pop();
+      localStorage.setItem('tms_recents', JSON.stringify(RECENTES));
+    }
+
+    function iniciarPlayer(url, titulo) {
+      const pModal = document.getElementById('player-modal');
+      const video = document.getElementById('video-player');
+      document.getElementById('player-title').textContent = titulo;
+      pModal.style.display = 'flex';
+
+      if (hlsInstance) {
+        hlsInstance.destroy();
+        hlsInstance = null;
+      }
+
+      const isHLS = /\.m3u8(\?|$)/i.test(url) || (!/\.(mp4|mkv|avi|mov|m4v)(\?|$)/i.test(url) && !url.endsWith('.ts'));
+
+      if (isHLS && Hls.isSupported()) {
+        hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: true });
+        hlsInstance.loadSource(url);
+        hlsInstance.attachMedia(video);
+        hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
+      } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        // Suporte nativo para Safari do iPhone e iOS
+        video.src = url;
+        video.addEventListener('loadedmetadata', () => video.play().catch(() => {}), { once: true });
       } else {
-        sBox.style.display = 'none';
-        epQueue = [];
-        playBtn.innerText = '▶ Assistir Filme Agora';
-        playBtn.onclick = () => playStream(item.title, item.group, item.url, false);
+        // Fallback direto para MP4 / MKV / TS
+        video.src = url;
+        video.play().catch(() => {});
       }
     }
 
-    function renderEps(seriesObj, sNum) {
-      const box = document.getElementById('episodes-box');
-      box.innerHTML = '';
-      const eps = seriesObj.seasons[sNum].sort((a, b) => a.epNum - b.epNum);
-      eps.forEach((ep, idx) => {
-        const row = document.createElement('div');
-        row.className = 'ep-item';
-        row.innerHTML = `<span><b>Ep ${ep.epNum}</b> - ${ep.title}</span><span style="color:#c084fc">▶</span>`;
-        row.onclick = () => {
-          epQueue = eps;
-          epIdx = idx;
-          playStream(ep.title, `${seriesObj.name} • T${sNum}`, ep.url, true);
-        };
-        box.appendChild(row);
-      });
-    }
-
-    function closeDetails() {
-      document.getElementById('details-view').style.display = 'none';
-    }
-    function playStream(title, sub, rawUrl, hasNext) {
-      const view = document.getElementById('player-view');
-      const vid = document.getElementById('video-el');
-      document.getElementById('p-title').innerText = title;
-      document.getElementById('p-sub').innerText = sub;
-      document.getElementById('next-btn').style.display = (hasNext && epIdx < epQueue.length - 1) ? 'inline-block' : 'none';
-
-      view.style.display = 'flex';
-      revealHud();
-
-      if (hls) {
-        hls.destroy();
-        hls = null;
+    function fecharPlayer() {
+      const video = document.getElementById('video-player');
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+      if (hlsInstance) {
+        hlsInstance.destroy();
+        hlsInstance = null;
       }
-
-      let url = rawUrl.endsWith('.ts') ? rawUrl.replace(/\.ts$/, '.m3u8') : rawUrl;
-
-      if ((url.includes('.m3u8') || curTab === 'live') && typeof Hls !== 'undefined' && Hls.isSupported()) {
-        hls = new Hls({ maxBufferLength: 30, enableWorker: true });
-        hls.loadSource(url);
-        hls.attachMedia(vid);
-        hls.on(Hls.Events.MANIFEST_PARSED, () => {
-          document.getElementById('p-sub').innerText = sub + ' • HD';
-          vid.play().catch(() => {});
-        });
-        hls.on(Hls.Events.ERROR, (e, data) => {
-          if (data.fatal) {
-            vid.src = rawUrl;
-            vid.play().catch(() => {});
-          }
-        });
-      } else {
-        vid.src = rawUrl;
-        vid.play().catch(() => {});
-      }
-
-      document.getElementById('play-btn').innerText = '❚❚';
+      document.getElementById('player-modal').style.display = 'none';
     }
-
-    function playNext() {
-      if (epIdx + 1 < epQueue.length) {
-        epIdx++;
-        const nxt = epQueue[epIdx];
-        playStream(nxt.title, 'Próximo Episódio', nxt.url, true);
-      }
-    }
-
-    function togglePlay() {
-      const v = document.getElementById('video-el');
-      const b = document.getElementById('play-btn');
-      if (v.paused) { v.play(); b.innerText = '❚❚'; }
-      else { v.pause(); b.innerText = '▶'; }
-      revealHud();
-    }
-
-    function skip(sec) {
-      const v = document.getElementById('video-el');
-      v.currentTime = Math.max(0, v.currentTime + sec);
-      revealHud();
-    }
-
-    function scrub(val) {
-      const v = document.getElementById('video-el');
-      if (v.duration) v.currentTime = (val / 100) * v.duration;
-      revealHud();
-    }
-
-    function toggleFit() {
-      const v = document.getElementById('video-el');
-      v.style.objectFit = v.style.objectFit === 'cover' ? 'contain' : 'cover';
-      revealHud();
-    }
-
-    function goFull() {
-      const el = document.getElementById('player-view');
-      if (!document.fullscreenElement) el.requestFullscreen().catch(() => {});
-      else document.exitFullscreen().catch(() => {});
-    }
-
-    function toggleHud() {
-      const h = document.getElementById('hud-box');
-      if (h.classList.contains('hide')) revealHud();
-      else h.classList.add('hide');
-    }
-
-    function revealHud() {
-      const h = document.getElementById('hud-box');
-      h.classList.remove('hide');
-      clearTimeout(hudTimer);
-      hudTimer = setTimeout(() => h.classList.add('hide'), 3500);
-    }
-
-    const vEl = document.getElementById('video-el');
-    vEl.addEventListener('timeupdate', () => {
-      if (vEl.duration && !isNaN(vEl.duration)) {
-        document.getElementById('seek-bar').value = (vEl.currentTime / vEl.duration) * 100;
-        document.getElementById('t-cur').innerText = fmt(vEl.currentTime);
-        document.getElementById('t-tot').innerText = fmt(vEl.duration);
-      }
-    });
-
-    function fmt(s) {
-      const m = Math.floor(s / 60);
-      const sc = Math.floor(s % 60);
-      return `${m < 10 ? '0' + m : m}:${sc < 10 ? '0' + sc : sc}`;
-    }
-
-    function closePlayer() {
-      const v = document.getElementById('video-el');
-      v.pause();
-      v.src = '';
-      if (hls) { hls.destroy(); hls = null; }
-      document.getElementById('player-view').style.display = 'none';
-    }
-
-    function logout() {
-      liveList = []; movieList = []; seriesMap = {};
-      document.getElementById('app-view').style.display = 'none';
-      document.getElementById('login-screen').style.display = 'flex';
-    }
-        // Salvamento automático para listas gigantes (+60.000 itens)
-    const _origParseM3U = parseM3U;
-    let _isAutoLoading = false;
-
-    parseM3U = function(raw) {
-      _origParseM3U(raw);
-      if (!_isAutoLoading && raw && raw.length > 50) {
-        const req = indexedDB.open('TMSPlayerDB', 1);
-        req.onupgradeneeded = e => e.target.result.createObjectStore('playlists');
-        req.onsuccess = e => {
-          const tx = e.target.result.transaction('playlists', 'readwrite');
-          tx.objectStore('playlists').put(raw, 'saved_m3u');
-        };
-      }
-      _isAutoLoading = false;
-    };
-
-    const _origLogout = logout;
-    logout = function() {
-      const req = indexedDB.open('TMSPlayerDB', 1);
-      req.onsuccess = e => {
-        const tx = e.target.result.transaction('playlists', 'readwrite');
-        tx.objectStore('playlists').delete('saved_m3u');
-      };
-      _origLogout();
-    };
-
-    window.addEventListener('load', () => {
-      const req = indexedDB.open('TMSPlayerDB', 1);
-      req.onupgradeneeded = e => e.target.result.createObjectStore('playlists');
-      req.onsuccess = e => {
-        const tx = e.target.result.transaction('playlists', 'readonly');
-        const getReq = tx.objectStore('playlists').get('saved_m3u');
-        getReq.onsuccess = () => {
-          if (getReq.result) {
-            _isAutoLoading = true;
-            setMsg('Abrindo sua lista salva...');
-            parseM3U(getReq.result);
-          }
-        };
-      };
-    });
-    // Botão Transparente de Girar Tela (aparece só ao tocar e some ao clicar)
-    (function addTransparentRotate() {
-      const fullBtn = document.querySelector('#hud-box button[onclick="goFull()"]');
-      if (!fullBtn) return;
-
-      const rotBtn = document.createElement('button');
-      rotBtn.innerText = '🔄 Girar Tela';
-      rotBtn.style.cssText = 'margin-left:8px; padding:7px 14px; border-radius:20px; background:rgba(255,255,255,0.12); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,0.28); color:#fff; font-size:12px; font-weight:600; cursor:pointer;';
-
-      let isLandscape = false;
-      rotBtn.onclick = function(e) {
-        e.stopPropagation();
-        isLandscape = !isLandscape;
-        const player = document.getElementById('player-view');
-
-        if (isLandscape) {
-          if (player.requestFullscreen) player.requestFullscreen().catch(() => {});
-          if (screen.orientation && screen.orientation.lock) {
-            screen.orientation.lock('landscape').catch(() => {});
-          }
-          player.style.transform = 'rotate(90deg)';
-          player.style.width = '100vh';
-          player.style.height = '100vw';
-          player.style.top = 'calc(50vh - 50vw)';
-          player.style.left = 'calc(50vw - 50vh)';
-        } else {
-          if (screen.orientation && screen.orientation.unlock) {
-            screen.orientation.unlock();
-          }
-          if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-          player.style.transform = '';
-          player.style.width = '';
-          player.style.height = '';
-          player.style.top = '';
-          player.style.left = '';
-        }
-
-        // Esconde os controles imediatamente após girar
-        document.getElementById('hud-box').classList.add('hide');
-      };
-
-      fullBtn.parentNode.appendChild(rotBtn);
-
-      const _origClosePlayer = closePlayer;
-      closePlayer = function() {
-        isLandscape = false;
-        const player = document.getElementById('player-view');
-        player.style.transform = '';
-        player.style.width = '';
-        player.style.height = '';
-        player.style.top = '';
-              player.style.left = '';
-      _origClosePlayer();
-    };
-  })();
-
-// === CORREÇÃO UNIVERSAL M3U, CAPAS E STREAMING ===
-(function() {
-  if (!window.mpegts) {
-    const s = document.createElement('script');
-    s.src = 'https://cdn.' + 'jsdelivr.net/npm/mpegts.js@1.7.3/' + 'dist/mpegts.min.js';
-    document.head.appendChild(s);
-  }
-
-  const _origFetch = window.fetch.bind(window);
-  window.fetch = async function(resource, init) {
-    const url = (typeof resource === 'string') ? resource : (resource && resource.url) || '';
-    const isIptvList = url.includes('get.php') || url.includes('player_api.php') || url.includes('.m3u') || (url.startsWith('http://') && !url.includes('localhost'));
-
-    if (!isIptvList) return _origFetch(resource, init);
-
-    const rotas = [
-      url,
-      'https://corsproxy.' + 'io/?' + encodeURIComponent(url),
-      'https://allorigins.' + 'win/raw?url=' + encodeURIComponent(url)
-    ];
-
-    for (let i = 0; i < rotas.length; i++) {
-      try {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 14000);
-        const res = await _origFetch(rotas[i], { ...init, signal: controller.signal });
-        clearTimeout(timer);
-        if (res.ok) {
-          const clone = res.clone();
-          const txt = await clone.text();
-          if (txt && (txt.includes('#EXTM3U') || txt.includes('#EXTINF') || txt.startsWith('{') || txt.startsWith('['))) {
-            return res;
-          }
-        }
-      } catch (e) {}
-    }
-    return _origFetch(resource, init);
-  };
-
-  function corrigirCapas() {
-    document.querySelectorAll('img').forEach(img => {
-      const src = img.getAttribute('src') || '';
-      if (src.startsWith('http://') && !img.dataset.fixed) {
-        img.dataset.fixed = '1';
-        img.src = 'https://wsrv.' + 'nl/?url=' + encodeURIComponent(src);
-      }
-    });
-  }
-  new MutationObserver(corrigirCapas).observe(document.body, { childList: true, subtree: true });
-
-  let _tsPlayer = null;
-  const _origPlay = HTMLMediaElement.prototype.play;
-  HTMLMediaElement.prototype.play = function() {
-    const src = this.currentSrc || this.src || '';
-    if (_tsPlayer) { try { _tsPlayer.destroy(); } catch (e) {} _tsPlayer = null; }
-
-    if (src && src.toLowerCase().includes('.ts') && !src.toLowerCase().includes('.m3u8') && window.mpegts && mpegts.getFeatureList().mseLivePlayback) {
-      this.removeAttribute('src');
-      _tsPlayer = mpegts.createPlayer({ type: 'mpegts', isLive: true, url: src });
-      _tsPlayer.attachMediaElement(this);
-      _tsPlayer.load();
-      return _origPlay.call(this);
-    }
-    return _origPlay.call(this);
-  };
-})();
-
-          
-<script src="https://jsdelivr.net"></script>
-
-<div id="barra-escape-player" style="display:none; position:fixed; bottom:20px; left:50%; transform:translateX(-50%); z-index:99999; background:#141414; padding:12px 18px; border-radius:8px; border:1px solid #e50914; box-shadow:0 4px 15px rgba(0,0,0,0.8); text-align:center; width:90%; max-width:400px;">
-    <p style="color:#fff; margin:0 0 8px 0; font-size:13px; font-family:sans-serif;">O vídeo não abriu por bloqueio do navegador?</p>
-    <button onclick="forcarPlayerExterno()" style="background:#e50914; color:#fff; border:none; padding:10px 16px; border-radius:5px; font-weight:bold; width:100%; cursor:pointer; font-size:14px;">
-        ▶ Abrir no VLC / Player do Celular
-    </button>
-    <button onclick="document.getElementById('barra-escape-player').style.display='none'" style="background:transparent; color:#aaa; border:none; margin-top:6px; font-size:12px; cursor:pointer;">
-        Fechar aviso
-    </button>
-</div>
-
-<script>
-    let ultimoLinkVideo = "";
-    let hlsGlobal = null;
-
-    setInterval(() => {
-        const video = document.querySelector('video');
-        if (!video) return;
-
-        video.setAttribute('playsinline', '');
-        video.setAttribute('webkit-playsinline', '');
-
-        const srcAtual = video.currentSrc || video.src;
-        if (srcAtual && srcAtual !== ultimoLinkVideo && !srcAtual.startsWith('blob:')) {
-            ultimoLinkVideo = srcAtual;
-            document.getElementById('barra-escape-player').style.display = 'block';
-
-            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-            if (srcAtual.toLowerCase().includes('.m3u8') && !isIOS && typeof Hls !== 'undefined' && Hls.isSupported()) {
-                if (hlsGlobal) hlsGlobal.destroy();
-                hlsGlobal = new Hls();
-                hlsGlobal.loadSource(srcAtual);
-                hlsGlobal.attachMedia(video);
-                hlsGlobal.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(()=>{}));
-            }
-        }
-    }, 1000);
-
-    function forcarPlayerExterno() {
-        if (!ultimoLinkVideo) return alert("Nenhum link de vídeo detectado ainda.");
-        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-
-        if (isIOS) {
-            window.location.href = "vlc-x-callback://x-callback-url/stream?url=" + encodeURIComponent(ultimoLinkVideo);
-        } else {
-            const semHttp = ultimoLinkVideo.replace(/^https?:\/\//, '');
-            const proto = ultimoLinkVideo.startsWith('https') ? 'https' : 'http';
-            window.location.href = `intent://${semHttp}#Intent;scheme=${proto};type=video/*;end`;
-        }
-    }
-  // === INÍCIO DO PATCH UNIVERSAL M3U (COLAR ACIMA DO </script>) ===
-(function() {
-  // 1. Cria automaticamente uma caixa para colar código M3U se ainda não existir
-  window.addEventListener('DOMContentLoaded', () => {
-    const inputsUrl = document.querySelectorAll('input[type="text"], input[type="url"]');
-    inputsUrl.forEach(input => {
-      if (input.placeholder && (input.placeholder.toLowerCase().includes('m3u') || input.placeholder.toLowerCase().includes('link') || input.placeholder.toLowerCase().includes('url'))) {
-        input.placeholder = "Cole o LINK M3U ou o CÓDIGO (#EXTM3U...) aqui";
-      }
-    });
-  });
-
-  // 2. Função inteligente que baixa o link (com 3 planos de contorno) OU lê código colado
-  async function baixarOuLerM3UUniversal(entrada) {
-    const textoLimpo = (entrada || "").trim();
-    if (!textoLimpo) {
-      alert("Cole um link M3U ou o código da lista primeiro!");
-      return null;
-    }
-
-    // SE VOCÊ COLOU O CÓDIGO DA LISTA (#EXTM3U / #EXTINF) DIRETO:
-    if (textoLimpo.includes("#EXTM3U") || textoLimpo.includes("#EXTINF")) {
-      console.log("Código M3U colado detectado!");
-      return textoLimpo;
-    }
-
-    // SE VOCÊ COLOU UM LINK (HTTP / HTTPS):
-    const proxies = [
-      (u) => u, // Tentativa 1: Direto
-      (u) => "https://allorigins.win" + encodeURIComponent(u), // Tentativa 2: Proxy 1 (Fura HTTP/CORS)
-      (u) => "https://corsproxy.io?" + encodeURIComponent(u) // Tentativa 3: Proxy 2 (Backup)
-    ];
-
-    for (let i = 0; i < proxies.length; i++) {
-      try {
-        const urlFinal = proxies[i](textoLimpo);
-        const resposta = await fetch(urlFinal);
-        if (resposta.ok) {
-          const conteudo = await resposta.text();
-          if (conteudo && (conteudo.includes("#EXTM3U") || conteudo.includes("#EXTINF") || conteudo.includes("http"))) {
-            return conteudo;
-          }
-        }
-      } catch (e) {
-        console.warn("Tentativa " + (i + 1) + " falhou, tentando próximo contorno...");
-      }
-    }
-
-    alert("O servidor bloqueou o link. Dica: abra o link no navegador do celular, baixe o arquivo .m3u e suba pela aba Arquivo!");
-    return null;
-  }
-
-  // 3. Sobrescreve as funções comuns de carregar URL do seu app para usar o motor novo
-  const nomesFuncoesAntigas = ['carregarUrl', 'loadM3UUrl', 'carregarM3U', 'carregarLink', 'addPlaylistUrl'];
-  nomesFuncoesAntigas.forEach(nome => {
-    if (typeof window[nome] === 'function') {
-      const original = window[nome];
-      window[nome] = async function() {
-        const campo = document.querySelector('#m3u-url, #playlist-url, #url-input, input[placeholder*="M3U"], input[placeholder*="Link"]');
-        if (campo && campo.value) {
-          const resultado = await baixarOuLerM3UUniversal(campo.value);
-          if (resultado) {
-            // Tenta chamar o leitor de texto M3U já existente no seu app
-            if (typeof processarM3U === 'function') return processarM3U(resultado);
-            if (typeof parseM3U === 'function') return parseM3U(resultado);
-            if (typeof loadM3UContent === 'function') return loadM3UContent(resultado);
-          }
-        }
-        return original.apply(this, arguments);
-      };
-    }
-  });
-
-  // Deixa disponível globalmente caso o botão chame direto
-  window.baixarOuLerM3UUniversal = baixarOuLerM3UUniversal;
-})();
-// === FIM DO PATCH UNIVERSAL M3U ===
-
-</script>
-
   </script>
 </body>
 </html>
