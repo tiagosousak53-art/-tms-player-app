@@ -1200,22 +1200,21 @@ setTab = function(tab) {
 </script>
  <script>
 (function() {
-  // === PATCH DEFINITIVO TMS PLAY v2 (FILTRO VISUAL + CAPAS COM INICIAL CORRIGIDA) ===
+  // === PATCH TMS PLAY v3 (DESBLOQUEIO DE IMAGENS + AUTO-CARREGAR FILMES + SÉRIES) ===
 
-  // 1. Injeta CSS para garantir que a capa com inicial nunca esconda o título embaixo
   const style = document.createElement('style');
   style.textContent = `
     .tms-capa-inicial {
       width: 100% !important;
-      height: 160px !important;
-      min-height: 160px !important;
-      max-height: 160px !important;
+      height: 155px !important;
+      min-height: 155px !important;
+      max-height: 155px !important;
       display: flex !important;
       align-items: center !important;
       justify-content: center !important;
       background: linear-gradient(145deg, #232332 0%, #12121a 100%) !important;
       color: #ff6b00 !important;
-      font-size: 2.8rem !important;
+      font-size: 2.6rem !important;
       font-weight: 900 !important;
       border-radius: 6px 6px 0 0 !important;
       flex-shrink: 0 !important;
@@ -1226,27 +1225,27 @@ setTab = function(tab) {
   `;
   document.head.appendChild(style);
 
-  // 2. Identifica o tipo real de cada card pelo texto e categoria visíveis
+  // 1. Classificação precisa por aba
   function detectarTipoCard(textoCard) {
     const linhas = textoCard.split('\n').map(l => l.trim()).filter(Boolean);
     const titulo = (linhas.find(l => l !== '★' && l.length > 1) || '').toUpperCase();
     const categoria = (linhas[linhas.length - 1] || '').toUpperCase();
 
-    // Canal de TV: tem FHD, HD, SD, 4K, H265 no título ou grupo LEGENDADOS/CANAIS/ABERTOS/ESPORTES
+    // Canal de TV ao vivo
     const ehCanal =
       /\b(FHD|HD|SD|4K|H265|HEVC)\b/.test(titulo) ||
       /^(CANAIS|TV|ABERTOS|ESPORTES|NOTÍCIAS|NOTICIAS|INFANTIL|DOCUMENTÁRIOS|VARIEDADES|RÁDIOS|CÂMERAS|LEGENDADOS)\b/.test(categoria);
 
     if (ehCanal) return 'live';
 
-    // Série: categoria começa com SÉRIES / SERIES / NOVELAS / ANIMES / DORAMAS ou título tem Temporada / S01E01
+    // Série (tem Temporada(s), S01E01 ou categoria SÉRIES/ANIMES/DORAMAS/NOVELAS)
     const ehSerie =
-      /^(SÉRIES|SERIES|NOVELAS|ANIMES|DORAMAS)\b/.test(categoria) ||
-      /\b(S\d{1,2}\s*E\d{1,2}|T\d{1,2}\s*E\d{1,2}|TEMPORADA)\b/.test(titulo);
+      /TEMPORADA\(S\)|TEMPORADA\s*\d+|S\d{1,2}\s*E\d{1,2}|T\d{1,2}\s*E\d{1,2}/.test(textoCard.toUpperCase()) ||
+      /^(SÉRIES|SERIES|NOVELAS|ANIMES|DORAMAS)\b/.test(categoria);
 
     if (ehSerie) return 'series';
 
-    // Filme: categoria começa com FILMES / VOD / CINEMA / LANÇAMENTOS
+    // Filme
     const ehFilme =
       /^(FILMES|VOD|CINEMA|LANÇAMENTOS|LANCAMENTOS|COLETÂNEA)\b/.test(categoria);
 
@@ -1255,12 +1254,13 @@ setTab = function(tab) {
     return 'live';
   }
 
-  // 3. Filtra os cards e o seletor de categorias conforme a aba ativa
+  // 2. Filtra abas, categorias e puxa automaticamente mais itens se a tela ficar vazia
+  let tentativasAutoLoad = 0;
+
   function filtrarTelaPorAba() {
     const abaAtiva =
       document.querySelector('[id^="nav-"].active')?.id?.replace('nav-', '') || 'home';
 
-    // Filtra as opções do menu "Todas (...)" para mostrar só as categorias daquela aba
     const catSelect = document.getElementById('cat-select') || document.querySelector('select');
     if (catSelect && (abaAtiva === 'live' || abaAtiva === 'movies' || abaAtiva === 'series')) {
       Array.from(catSelect.options).forEach(opt => {
@@ -1279,58 +1279,72 @@ setTab = function(tab) {
       });
     }
 
-    // Filtra os cards exibidos na grade
     const container = document.getElementById('view-content') || document.body;
     const cards = container.querySelectorAll('div[onclick], [class*="card"]');
+    let visiveis = 0;
 
     cards.forEach(card => {
-      // Ignora containers grandes que contêm outros cards dentro
       if (card.querySelector('div[onclick]')) return;
       const texto = card.innerText || '';
       if (!texto.trim()) return;
 
       const tipoReal = detectarTipoCard(texto);
+      let esconder = false;
 
-      if (abaAtiva === 'series' && tipoReal !== 'series') {
-        card.classList.add('tms-oculto-aba');
-      } else if (abaAtiva === 'movies' && tipoReal !== 'movies') {
-        card.classList.add('tms-oculto-aba');
-      } else if (abaAtiva === 'live' && tipoReal !== 'live') {
+      if (abaAtiva === 'series' && tipoReal !== 'series') esconder = true;
+      else if (abaAtiva === 'movies' && tipoReal !== 'movies') esconder = true;
+      else if (abaAtiva === 'live' && tipoReal !== 'live') esconder = true;
+
+      if (esconder) {
         card.classList.add('tms-oculto-aba');
       } else {
         card.classList.remove('tms-oculto-aba');
+        visiveis++;
       }
     });
+
+    // Se estiver em Filmes ou Séries e aparecerem menos de 18 itens, clica sozinho em "Carregar mais"
+    if ((abaAtiva === 'movies' || abaAtiva === 'series') && visiveis < 18 && tentativasAutoLoad < 15) {
+      const btnMais = Array.from(container.querySelectorAll('button')).find(b =>
+        /carregar mais/i.test(b.innerText || '')
+      );
+      if (btnMais) {
+        tentativasAutoLoad++;
+        setTimeout(() => btnMais.click(), 120);
+      }
+    } else if (visiveis >= 18) {
+      tentativasAutoLoad = 0;
+    }
   }
 
-  // 4. Corrige capas quebradas ou repetidas sem esconder o nome do filme/série
+  // 3. Desbloqueia imagens HTTP via proxy HTTPS e só usa inicial se a imagem falhar de verdade
   function processarCapas() {
-    const imagens = Array.from(document.querySelectorAll('img'));
-    const contagemSrc = {};
+    document.querySelectorAll('img').forEach(img => {
+      if (img.dataset.tmsImgProcessada) return;
+      img.dataset.tmsImgProcessada = '1';
 
-    imagens.forEach(img => {
-      const src = img.getAttribute('src') || '';
-      if (src && !src.startsWith('data:')) {
-        contagemSrc[src] = (contagemSrc[src] || 0) + 1;
+      let src = img.getAttribute('src') || '';
+
+      // Se a imagem for http:// (bloqueada pelo iPhone), converte via proxy HTTPS seguro
+      if (src.startsWith('http://')) {
+        const semProtocolo = src.replace(/^http:\/\//i, '');
+        const proxyUrl = 'https://weserv.nl' + encodeURIComponent(semProtocolo) + '&w=300&output=webp';
+        img.src = proxyUrl;
+        src = proxyUrl;
       }
-    });
 
-    imagens.forEach(img => {
-      const src = img.getAttribute('src') || '';
-      const fotoRepetida = src && contagemSrc[src] >= 3;
-
-      if (fotoRepetida && !img.dataset.tmsRepetida) {
-        img.dataset.tmsRepetida = '1';
+      img.addEventListener('error', () => {
+        // Se falhar no proxy, tenta uma vez o link direto antes de desistir
+        if (img.src.includes('weserv.nl') && !img.dataset.tentouDireto) {
+          img.dataset.tentouDireto = '1';
+          const orig = decodeURIComponent(img.src.split('url=')[1].split('&')[0]);
+          img.src = 'https://' + orig;
+          return;
+        }
         substituirPorInicial(img);
-        return;
-      }
+      });
 
-      if (img.dataset.tmsCapaOk) return;
-      img.dataset.tmsCapaOk = '1';
-
-      img.addEventListener('error', () => substituirPorInicial(img));
-
-      if (!src || src === window.location.href || (img.complete && img.naturalWidth === 0)) {
+      if (!src || src === window.location.href) {
         substituirPorInicial(img);
       }
     });
@@ -1359,13 +1373,20 @@ setTab = function(tab) {
     img.parentNode.insertBefore(box, img);
   }
 
+  // Reseta contador de auto-carregamento ao trocar de aba
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[id^="nav-"]')) {
+      tentativasAutoLoad = 0;
+    }
+  });
+
   let timer = null;
   const observer = new MutationObserver(() => {
     clearTimeout(timer);
     timer = setTimeout(() => {
       filtrarTelaPorAba();
       processarCapas();
-    }, 80);
+    }, 100);
   });
 
   observer.observe(document.body, { childList: true, subtree: true });
